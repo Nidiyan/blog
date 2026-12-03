@@ -39,3 +39,11 @@ asks for clarification rather than guessing. Creating a page does not deploy it.
 The site is hosted on Azure and served at [nidiyan.com](https://nidiyan.com).
 Cloudflare manages DNS for the domain and forwards traffic to Azure Front Door
 (AFD), which routes requests to the Azure Blob Storage static website.
+
+## Email subscriptions (proposed)
+
+The [Azure email setup plan](infra/email/README.md) describes the resources,
+permissions, DNS verification, application behavior, and rollout needed for
+subscriptions. No email infrastructure or subscription endpoints are deployed
+by this repository yet. Provisioning the existing website hosting and Front Door
+is separate future work.
