@@ -11,12 +11,19 @@ function run(t, stage, overrides = {}) {
   const az = path.join(directory, 'az');
   copyFileSync(path.join(__dirname, 'fixtures/az'), az);
   chmodSync(az, 0o700);
+  if (stage === 'redeploy') {
+    for (const [name, fixture] of [['node', 'node'], ['npm', 'package-tool'], ['zip', 'package-tool']]) {
+      const target = path.join(directory, name);
+      copyFileSync(path.join(__dirname, 'fixtures', fixture), target);
+      chmodSync(target, 0o700);
+    }
+  }
   const log = path.join(directory, 'commands');
   const env = {
     ...process.env, PATH: `${directory}:${process.env.PATH}`,
     AZURE_SUBSCRIPTION_ID: 'test', RESOURCE_GROUP: 'email',
     LOCATION: 'eastus', NAME: 'testemail', EMAIL_DATA_LOCATION: 'United States',
-    AZ_TEST_LOG: log,
+    AZ_TEST_LOG: log, AZ_TEST_REAL_NODE: process.execPath,
     AZ_TEST_DNS_STATES: JSON.stringify(Object.fromEntries(
       ['Domain', 'SPF', 'DKIM', 'DKIM2'].map(key => [key, { status: 'Verified' }])
     )),
@@ -64,4 +71,32 @@ test('enable and pause need no email secrets or provisioning permissions', t => 
     assert.match(result.commands, new RegExp(`SIGNUP_ENABLED=${enabled}`));
     assert.doesNotMatch(result.commands, /provider|extension|communication/);
   }
+});
+
+test('code-only recovery keeps storage and secrets untouched and leaves signup paused', t => {
+  const configPath = path.resolve(__dirname, '../../../../public/subscription-config.js');
+  const before = readFileSync(configPath, 'utf8');
+  const result = run(t, 'redeploy');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.commands, /SIGNUP_ENABLED=false/);
+  assert.match(result.commands, /npm ci --omit=dev/);
+  assert.match(result.commands, /functionapp deployment source config-zip/);
+  assert.match(result.commands, /readiness probe/);
+  assert.doesNotMatch(result.commands, /SIGNUP_ENABLED=true|storage|communication|provider|list-key/);
+  assert.match(result.stdout, /existing credentials and subscriber storage are unchanged/);
+  assert.equal(readFileSync(configPath, 'utf8'), before);
+});
+
+test('failed recovery readiness does not report success or enable signup', t => {
+  const result = run(t, 'redeploy', { AZ_TEST_READINESS_EXIT: '1' });
+  assert.notEqual(result.status, 0);
+  assert.doesNotMatch(result.stdout, /Code redeployed/);
+  assert.doesNotMatch(result.commands, /SIGNUP_ENABLED=true/);
+});
+
+test('missing Function App stops code-only recovery before packaging', t => {
+  const result = run(t, 'redeploy', { AZ_TEST_MISSING_APP: 'true' });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Function App not found/);
+  assert.doesNotMatch(result.commands, /npm ci|config-zip|readiness probe/);
 });

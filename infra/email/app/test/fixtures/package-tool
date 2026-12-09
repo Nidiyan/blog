@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s %s\n' "$(basename "$0")" "$*" >> "$AZ_TEST_LOG"
+if [[ "$(basename "$0")" == zip ]]; then
+  touch "$2"
+fi
