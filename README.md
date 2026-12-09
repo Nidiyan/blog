@@ -1,8 +1,9 @@
 # blog
 
 A dependency-free personal blog with Home, Posts, About, and a custom 404 page.
-The complete site lives in `public/`: plain HTML and CSS, with no build step,
-JavaScript, external fonts, or runtime services.
+The complete site lives in `public/`: plain HTML and CSS with no build step or
+external fonts. The optional subscription form uses JavaScript, Cloudflare
+Turnstile, and an Azure Functions backend.
 
 The shared editorial styling uses a warm paper palette, plum accents, responsive
 post cards, and a CSS-drawn landscape on the home page. Subtle entrance and
@@ -40,10 +41,11 @@ The site is hosted on Azure and served at [nidiyan.com](https://nidiyan.com).
 Cloudflare manages DNS for the domain and forwards traffic to Azure Front Door
 (AFD), which routes requests to the Azure Blob Storage static website.
 
-## Email subscriptions (proposed)
+## Email subscriptions
 
-The [Azure email setup plan](infra/email/README.md) describes the resources,
-permissions, DNS verification, application behavior, and rollout needed for
-subscriptions. No email infrastructure or subscription endpoints are deployed
-by this repository yet. Provisioning the existing website hosting and Front Door
-is separate future work.
+The [Azure email setup guide](infra/email/README.md) includes a two-stage setup
+script and an on-site signup form backed by a Function with email confirmation
+and unsubscribe.
+Setup is manual and signup defaults to disabled; merging does not deploy email
+resources. Post announcements and delivery monitoring are follow-up work.
+Provisioning the existing website hosting and Front Door is separate future work.

@@ -59,7 +59,17 @@ for (const page of pages) {
   });
 }
 
-test('About offers social links in the requested order without collecting subscriptions', () => {
+test('signup is hosted on the blog and disabled until configured', () => {
+  const html = readFileSync(path.join(publicDir, 'subscribe.html'), 'utf8');
+  assert.match(html, /<form id="subscription-form"/);
+  assert.match(html, /type="email"[^>]+disabled/);
+  assert.match(html, /<button[^>]+disabled/);
+  assert.match(html, /role="status"/);
+  const config = readFileSync(path.join(publicDir, 'subscription-config.js'), 'utf8');
+  assert.doesNotMatch(config, /SECRET|CONNECTION_STRING/);
+});
+
+test('About offers social links in the requested order and other pages remain script-free', () => {
   const html = readFileSync(path.join(publicDir, 'about.html'), 'utf8');
   const links = [...html.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)/g)]
     .map(([, href, label]) => ({ href, label: label.trim() }));
@@ -72,7 +82,7 @@ test('About offers social links in the requested order without collecting subscr
       { href: 'mailto:nidiyanblog@gmail.com', label: 'Email' }
     ]
   );
-  for (const page of pages) {
+  for (const page of pages.filter(page => page !== 'subscribe.html')) {
     const content = readFileSync(path.join(publicDir, page), 'utf8');
     assert.doesNotMatch(content, /<form/i);
     assert.doesNotMatch(content, /<script(?! type="application\/ld\+json")/i);

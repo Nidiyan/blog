@@ -1,14 +1,98 @@
 # Azure email subscriptions: setup plan
 
-Status: proposal only. This folder does not yet provision resources, deploy
-Functions, collect subscribers, or send email.
+Status: an initial setup script and subscription Function are implemented.
+Nothing is deployed by committing or merging this folder. The detailed plan
+below also includes future announcement/delivery features not yet implemented.
+
+## Quick start: create the service and deploy signup
+
+Run from the repository root in Azure Cloud Shell (Bash), or install Azure CLI,
+Node.js 22, npm, and zip locally. Sign in with `az login` first. The operator
+needs permission to create resources in the selected subscription.
+
+```sh
+export AZURE_SUBSCRIPTION_ID="your-subscription-id"
+export RESOURCE_GROUP="blog-email"
+export LOCATION="eastus"
+export EMAIL_DATA_LOCATION="United States"
+export NAME="youruniqueprefix"
+bash infra/email/setup.sh create
+```
+
+`NAME` must be 3-16 lowercase alphanumeric characters starting with a letter;
+it forms globally unique storage and Function names. Use a new dedicated group.
+This script does not configure the existing blog hosting or Front Door.
+
+Add the displayed ownership/SPF/DKIM records in Cloudflare (CNAMEs DNS-only).
+In the Email Communication Services domain page, verify Domain, SPF, DKIM and
+DKIM2. Configure DMARC for the sending subdomain as well.
+
+Create a Cloudflare Turnstile widget for `nidiyan.com`. Set its keys without committing them
+or putting the secret in shell history:
+
+```sh
+export TURNSTILE_SITE_KEY="your-public-site-key"
+read -rs -p "Turnstile secret: " TURNSTILE_SECRET_KEY; echo
+export TURNSTILE_SECRET_KEY
+bash infra/email/setup.sh deploy
+unset TURNSTILE_SECRET_KEY
+```
+
+The second stage refuses to proceed unless all four DNS checks are verified.
+It creates a separate LRS storage account, Subscribers table, and a Linux
+Consumption Function App with Node.js 22, then deploys the Function package.
+This initial script uses classic Consumption rather than the proposed Flex
+plan to keep deployment small. Check regional availability before running it.
+Resources incur Azure charges; the script never deletes them.
+
+The script generates `public/subscription-config.js` with the public Function
+URL and Turnstile site key only. Commit/publish that file through the normal
+website deployment. No credentials belong in that file.
+
+Signup defaults to **disabled**, including on redeploy. After publishing the
+site configuration and configuring the Turnstile hostname, enable it explicitly:
+
+```sh
+az functionapp config appsettings set \
+  -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" \
+  --settings SIGNUP_ENABLED=true --output none
+```
+
+Visit `https://nidiyan.com/subscribe.html`. The signup form is hosted on the
+blog, not on Azure Functions. The Function permits cross-origin requests from
+`https://nidiyan.com` and validates the Turnstile hostname server-side.
+Users enter
+their address and confirm it using an emailed link. Confirmation requires a
+button click so email link scanners do not subscribe people automatically.
+The confirmation email also includes a cancellation/unsubscribe link.
+Confirmation and cancellation pages are served by the Function. The blog's
+About page links to the signup form.
+Set `SIGNUP_ENABLED=false` to pause signups.
+
+The initial implementation caps confirmation attempts at 50 per UTC day across
+the app, with a 15-minute per-address cooldown and server-verified Turnstile.
+Failed sends consume a slot; users must wait for the cooldown before retrying.
+Failures return an explicit error and log only error code/status, not addresses.
+The daily counter is conservative under concurrent requests.
+
+**Initial-version limitations:** no post-announcement sending, delivery-event
+processing, automatic pending-record cleanup, or monitoring alerts yet.
+Unconfirmed records and unsubscribe records currently remain until an operator
+removes them. Establish retention and privacy policies before broad rollout.
+The script uses Azure-managed connection strings in Function settings, not
+managed identity yet; restrict access to configuration and rotate keys as needed.
+Application Insights is disabled initially to avoid storing token-bearing URLs.
+Use Function log streaming for initial troubleshooting. Do not enable request
+URL logging without redacting subscription tokens.
+
+Local checks: `cd infra/email/app && npm ci && npm test`.
 
 The existing `.github/workflows/deploy.yml` uploads `public/` to the existing
 `nidsblog` account. There is no checked-in provisioning for that account, its
 permissions, or Azure Front Door. Reproducing the website infrastructure is
 separate work; email subscriptions do not require changing it.
 
-## Proposed resources
+## Full target architecture (follow-up work)
 
 Use a dedicated resource group for email so permissions, costs, and eventual
 cleanup are separate from the live website.
@@ -70,8 +154,8 @@ deployment outputs containing sensitive values out of Git.
    Grant its identity only the deployment/storage access it needs. Keep public
    signup and announcement sending disabled until the checks below pass.
 
-No Front Door change is required initially: the site can call the Function
-App's HTTPS hostname, with CORS restricted to the site's actual origins.
+No Front Door change is required initially: the site's signup form calls the
+Function App's HTTPS hostname, with CORS restricted to the site's actual origins.
 CORS is not authentication or abuse protection.
 
 ## Application behavior to build

@@ -119,6 +119,20 @@ h3 { font-size: 1.9rem; letter-spacing: -0.03em; }
 .text-link:hover span, .button:hover span, .section-heading a:hover span { transform: translate(3px, -3px); }
 .text-link:hover { border-color: var(--accent); }
 
+.subscription-form { display: grid; gap: 1rem; max-width: 32rem; margin-block: 2rem; }
+.subscription-form input {
+  width: 100%;
+  padding: 0.8rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.subscription-form button { justify-self: start; font: inherit; cursor: pointer; }
+.subscription-form :disabled { opacity: 0.6; cursor: not-allowed; }
+.subscription-form :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
 .hero-photo {
   position: relative;
   z-index: 0;
