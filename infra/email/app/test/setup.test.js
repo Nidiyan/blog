@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { mkdtempSync, copyFileSync, chmodSync, readFileSync, rmSync } = require('node:fs');
+const { mkdtempSync, mkdirSync, copyFileSync, chmodSync, readFileSync, existsSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
@@ -29,13 +29,61 @@ function run(t, stage, overrides = {}) {
     )),
     ...overrides
   };
-  delete env.TURNSTILE_SITE_KEY;
+  if (stage !== 'config') delete env.TURNSTILE_SITE_KEY;
   delete env.TURNSTILE_SECRET_KEY;
-  const result = spawnSync('bash', [path.resolve(__dirname, '../../setup.sh'), stage], {
+  let script = path.resolve(__dirname, '../../setup.sh');
+  const configPath = path.join(directory, 'public/subscription-config.js');
+  if (stage === 'config') {
+    const scriptDirectory = path.join(directory, 'infra/email');
+    mkdirSync(scriptDirectory, { recursive: true });
+    mkdirSync(path.dirname(configPath));
+    copyFileSync(script, path.join(scriptDirectory, 'setup.sh'));
+    script = path.join(scriptDirectory, 'setup.sh');
+    delete env.LOCATION;
+    delete env.EMAIL_DATA_LOCATION;
+  }
+  const result = spawnSync('bash', [script, stage], {
     env, encoding: 'utf8'
   });
-  return { ...result, commands: readFileSync(log, 'utf8') };
+  return {
+    ...result,
+    commands: existsSync(log) ? readFileSync(log, 'utf8') : '',
+    config: existsSync(configPath) ? readFileSync(configPath, 'utf8') : null
+  };
 }
+
+test('config generates public values without secrets, provisioning, or deployment', t => {
+  const result = run(t, 'config', { TURNSTILE_SITE_KEY: 'public-test-key' });
+  assert.equal(result.status, 0, result.stderr);
+  const window = {};
+  require('node:vm').runInNewContext(result.config, { window });
+  assert.equal(window.blogSubscription.endpoint, 'https://test.azurewebsites.net/api/subscribe');
+  assert.equal(window.blogSubscription.turnstileSiteKey, 'public-test-key');
+  assert.deepEqual(Object.keys(window.blogSubscription).sort(), ['endpoint', 'turnstileSiteKey']);
+  assert.equal(result.commands, 'account set --subscription test\nfunctionapp show -g email -n testemail-subscriptions --query defaultHostName -o tsv\n');
+  assert.match(result.stdout, /Generated public\/subscription-config.js/);
+});
+
+test('config requires the public site key before accessing Azure', t => {
+  const result = run(t, 'config', { TURNSTILE_SITE_KEY: '' });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Set TURNSTILE_SITE_KEY/);
+  assert.equal(result.commands, '');
+  assert.equal(result.config, null);
+});
+
+test('config does not generate a file when the app or hostname is missing', t => {
+  for (const overrides of [
+    { AZ_TEST_MISSING_APP: 'true' },
+    { AZ_TEST_FUNCTION_HOST: '' },
+    { AZ_TEST_FUNCTION_HOST: 'invalid.example/path' }
+  ]) {
+    const result = run(t, 'config', { TURNSTILE_SITE_KEY: 'public-test-key', ...overrides });
+    assert.notEqual(result.status, 0);
+    assert.equal(result.config, null);
+    assert.doesNotMatch(result.stdout, /Generated public/);
+  }
+});
 
 test('verification skips completed checks and does not deploy resources', t => {
   const result = run(t, 'verify');
