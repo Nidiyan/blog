@@ -7,6 +7,10 @@ enable the website field by itself: the field is enabled after public
 configuration and the Turnstile script load. Visiting the page does not query
 the backend for the signup switch.
 
+Turnstile stays hidden until **Subscribe** is pressed. Submission starts the bot
+check; the browser sends the signup request only after verification succeeds.
+An empty bot-check area before submitting is expected, not a loading failure.
+
 | Symptom | Check and next action |
 | --- | --- |
 | Email field disabled, `Subscriptions are not open yet` | Open `/subscription-config.js` on the actual site hostname. Verify a nonempty endpoint and public site key, and the latest successful Cloudflare Pages deployment. Regenerate with `setup.sh config` and publish if necessary. |
@@ -331,7 +335,7 @@ no credentials belong there. If rebuilding changed the Function hostname,
 previous emailed confirmation/unsubscribe links using the old hostname may
 stop working; communicate that limitation rather than assuming they migrate.
 
-Check that DNS is verified, Turnstile permits `nidiyan.com`, Azure credentials
+Check that DNS is verified, Turnstile permits `nidiyan.com` and `www.nidiyan.com`, Azure credentials
 match the current resources, and the website points to the right Function.
 Temporarily enable signup for an operator test:
 

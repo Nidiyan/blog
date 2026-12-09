@@ -43,7 +43,7 @@ Keep public signup disabled until the intended launch scope is ready.
 - [ ] Add the returned Cloudflare DNS records, verify Domain/SPF/DKIM/DKIM2 in
   Azure with `bash infra/email/setup.sh verify`, and configure DMARC without
   replacing unrelated domain records.
-- [ ] Create a Turnstile widget for `nidiyan.com` and obtain its public/secret keys.
+- [ ] Create a Turnstile widget permitting `nidiyan.com` and `www.nidiyan.com` and obtain its public/secret keys.
 - [ ] Run `bash infra/email/setup.sh deploy`. Check the disabled-signup readiness
   probe succeeds. An operator deployment reached Azure but failed readiness with
   a missing `@azure/functions` dependency; a subsequent remote build produced

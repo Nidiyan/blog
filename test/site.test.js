@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { readdirSync, readFileSync, existsSync } = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
+const { runInNewContext } = require('node:vm');
 
 const publicDir = path.resolve(__dirname, '../public');
 const pages = readdirSync(publicDir, { recursive: true })
@@ -80,6 +81,62 @@ test('signup is hosted on the blog and disabled until configured', () => {
   assert.match(html, /role="status"/);
   const config = readFileSync(path.join(publicDir, 'subscription-config.js'), 'utf8');
   assert.doesNotMatch(config, /SECRET|CONNECTION_STRING/);
+});
+
+test('signup runs hidden bot protection only on submit and sends only after verification', async () => {
+  const button = { disabled: true };
+  const email = { disabled: true };
+  const status = { textContent: '' };
+  let submit, script, options, executions = 0;
+  const requests = [];
+  const form = {
+    querySelector: selector => selector === 'button' ? button : email,
+    addEventListener: (_, callback) => { submit = callback; },
+    reset() {}
+  };
+  runInNewContext(readFileSync(path.join(publicDir, 'subscribe.js'), 'utf8'), {
+    window: {
+      blogSubscription: { endpoint: 'https://example.com/api/subscribe', turnstileSiteKey: 'public-key' },
+      turnstile: {
+        render: (_, settings) => { options = settings; return 0; },
+        execute: () => { executions++; },
+        reset() {}
+      }
+    },
+    document: {
+      getElementById: id => id === 'subscription-form' ? form : status,
+      createElement: () => ({}),
+      head: { appendChild: element => { script = element; } }
+    },
+    FormData: class { *[Symbol.iterator]() { yield ['email', 'reader@example.com']; } },
+    URLSearchParams,
+    AbortSignal,
+    fetch: async (_, request) => { requests.push(request); return { ok: true }; }
+  });
+  script.onload();
+  assert.equal(email.disabled, false);
+  assert.equal(button.disabled, false);
+  assert.equal(options.appearance, 'execute');
+  assert.equal(options.execution, 'execute');
+  assert.equal(executions, 0);
+  options.callback('unsolicited-token');
+  assert.equal(requests.length, 0);
+  const event = { preventDefault() {} };
+  submit(event);
+  submit(event);
+  assert.equal(executions, 1);
+  assert.equal(button.disabled, true);
+  assert.equal(requests.length, 0);
+  options['error-callback']();
+  assert.equal(button.disabled, false);
+  submit(event);
+  assert.equal(executions, 2);
+  options.callback('verified-token');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].body.get('cf-turnstile-response'), 'verified-token');
+  assert.equal(button.disabled, false);
+  assert.match(status.textContent, /an email will arrive/);
 });
 
 test('homepage offers post exploration, signup, and only the latest post', () => {
