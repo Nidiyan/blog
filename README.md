@@ -6,8 +6,10 @@ external fonts. The optional subscription form uses JavaScript, Cloudflare
 Turnstile, and an Azure Functions backend.
 
 The shared editorial styling uses a warm paper palette, plum accents, responsive
-post cards, and a typography-first home page with latest-post and subscription
-cards. Subtle entrance animations respect the visitor's reduced-motion preference.
+post cards, and latest-post and subscription cards on the home page. The home
+introduction pairs a photo with the title on desktop and uses centered typography
+without the photo on mobile. Subtle entrance animations respect the visitor's
+reduced-motion preference.
 
 ## Preview and test
 
