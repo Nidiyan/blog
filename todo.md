@@ -20,6 +20,15 @@ confirm, and unsubscribe. Distinguish the expected paused-signup response from
 an outage. Exclude email addresses, tokens, and token-bearing URLs from
 telemetry. Document how to access the dashboards and any added monitoring cost.
 
+## Email signup scalability
+
+- [ ] Design scalable email signup handling to replace the fixed 50 confirmation
+  attempts per day cap.
+
+Handle signup bursts, provider quotas, and reliable retries without unnecessarily
+rejecting legitimate subscribers. Review database contention and request latency,
+and retain abuse and cost controls appropriate to the expected signup volume.
+
 ## Email backend CI/CD
 
 - [ ] Automatically deploy email backend changes when they merge into `main`.
