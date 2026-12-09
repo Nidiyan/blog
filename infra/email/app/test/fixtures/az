@@ -14,7 +14,7 @@ case "$*" in
       echo "Function App not found" >&2
       exit 3
     fi
-    printf 'test.azurewebsites.net\n'
+    printf '%s\n' "${AZ_TEST_FUNCTION_HOST-test.azurewebsites.net}"
     ;;
   "functionapp deployment source config-zip "*) ;;
   *) echo "Unexpected Azure command in test: $*" >&2; exit 1 ;;
