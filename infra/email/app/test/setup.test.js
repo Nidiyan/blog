@@ -118,7 +118,16 @@ test('enable and pause need no email secrets or provisioning permissions', t => 
     assert.equal(result.status, 0, result.stderr);
     assert.match(result.commands, new RegExp(`SIGNUP_ENABLED=${enabled}`));
     assert.doesNotMatch(result.commands, /provider|extension|communication/);
+    if (enabled) assert.match(result.commands, /--allowed-origins https:\/\/nidiyan.com https:\/\/www.nidiyan.com/);
+    else assert.doesNotMatch(result.commands, /cors add/);
   }
+});
+
+test('CORS repair allows both site origins without redeploying or enabling signup', t => {
+  const result = run(t, 'cors', { LOCATION: '', EMAIL_DATA_LOCATION: '' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.commands, /--allowed-origins https:\/\/nidiyan.com https:\/\/www.nidiyan.com/);
+  assert.doesNotMatch(result.commands, /config-zip|appsettings|storage|provider/);
 });
 
 test('code-only recovery keeps storage and secrets untouched and leaves signup paused', t => {
@@ -130,6 +139,7 @@ test('code-only recovery keeps storage and secrets untouched and leaves signup p
   assert.match(result.commands, /npm ci --omit=dev/);
   assert.match(result.commands, /functionapp deployment source config-zip/);
   assert.match(result.commands, /readiness probe/);
+  assert.match(result.commands, /--allowed-origins https:\/\/nidiyan.com https:\/\/www.nidiyan.com/);
   assert.doesNotMatch(result.commands, /SIGNUP_ENABLED=true|storage|communication|provider|list-key/);
   assert.match(result.stdout, /existing credentials and subscriber storage are unchanged/);
   assert.equal(readFileSync(configPath, 'utf8'), before);

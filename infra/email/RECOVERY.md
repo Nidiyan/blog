@@ -1,5 +1,46 @@
 # Subscription recovery
 
+## Website signup troubleshooting
+
+Diagnose the browser and backend separately. Enabling Azure signup does not
+enable the website field by itself: the field is enabled after public
+configuration and the Turnstile script load. Visiting the page does not query
+the backend for the signup switch.
+
+| Symptom | Check and next action |
+| --- | --- |
+| Email field disabled, `Subscriptions are not open yet` | Open `/subscription-config.js` on the actual site hostname. Verify a nonempty endpoint and public site key, and the latest successful Cloudflare Pages deployment. Regenerate with `setup.sh config` and publish if necessary. |
+| Published config is correct but browser shows old values | Hard refresh (Ctrl+Shift+R, or Cmd+Shift+R on Mac Chrome/Firefox), or test a private window. Check Pages deployment/cache before changing Azure. |
+| Bot protection does not load | Inspect browser Console/Network for blocked `challenges.cloudflare.com` requests. Try without blockers; verify the public site key and widget's permitted hostnames. |
+| `Could not reach the subscription service` | The browser fetch failed or timed out; it does not prove an Azure application error. Inspect Console/Network for CORS, DNS/TLS, blocked requests, or a timeout. |
+| Console reports CORS from `https://www.nidiyan.com` | Run `bash infra/email/setup.sh cors`. Ensure the deployed backend includes the two-hostname Turnstile check and the widget permits both hostnames. |
+| Request returns HTTP 400 | Check input and Turnstile validation; a valid challenge for an unrelated hostname is intentionally rejected. If CORS is broken, repair it first so the browser can read the response. |
+| HTTP 503 | Check whether signup is paused; otherwise inspect sanitized Function errors and credentials/storage. A successful readiness probe does not prove email delivery. |
+
+For the `www` fix on an existing deployment, update to the code containing this
+fix, load your saved configuration, and run:
+
+```sh
+bash infra/email/setup.sh cors
+bash infra/email/setup.sh redeploy
+```
+
+`redeploy` updates backend hostname validation and leaves signup paused. Check
+the Turnstile widget permits both hostnames, then `setup.sh enable` for a
+controlled test on **both** URLs. No public site configuration change is needed
+if the Function URL and site key did not change. CORS repair alone does not
+update backend code or widget configuration.
+
+To inspect CORS without modifying it:
+
+```sh
+az functionapp cors show -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions"
+```
+
+Share only HTTP status and sanitized error text when debugging. Never paste
+subscriber addresses, Turnstile response tokens, connection strings, or emailed
+confirmation/unsubscribe URLs into public discussions.
+
 This runbook covers the signup/confirmation/unsubscribe service only. Post
 announcements, dashboards, and monitoring are not implemented yet.
 Cloudflare Pages website hosting is also outside this folder.

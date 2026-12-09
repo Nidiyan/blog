@@ -84,7 +84,7 @@ it does not enable backend signup.
 
 ## Quick start: create the service and deploy signup
 
-The setup has seven commands. Only DNS changes, Turnstile setup, and publishing
+The setup has eight commands. Only DNS changes, Turnstile setup, and publishing
 the public configuration require switching to another service or workflow.
 
 | Command | Result |
@@ -94,6 +94,7 @@ the public configuration require switching to another service or workflow.
 | `bash infra/email/setup.sh deploy` | Require verified DNS, deploy storage and Functions, check readiness, and generate public site configuration. Signup stays off. |
 | `bash infra/email/setup.sh redeploy` | Replace code on an existing Function without recreating infrastructure or requiring the Turnstile secret. Signup stays off. |
 | `bash infra/email/setup.sh config` | Generate public website configuration from the existing Function hostname and exported public Turnstile site key. No deployment or Azure settings changes. |
+| `bash infra/email/setup.sh cors` | Repair Azure's allowed origins for both `nidiyan.com` and `www.nidiyan.com`, without redeployment or enabling signup. |
 | `bash infra/email/setup.sh enable` | Enable signup for testing or approved launch, after publishing site configuration. |
 | `bash infra/email/setup.sh pause` | Disable signup without deleting subscribers; confirmation and unsubscribe remain available. |
 
@@ -172,7 +173,8 @@ prints all statuses. A nonzero exit means verification is not complete:
 wait for propagation, check the records, and rerun `verify`. `deploy` refuses
 to continue until all checks pass.
 
-Create a Cloudflare Turnstile widget for `nidiyan.com`. Set its keys without committing them
+Create a Cloudflare Turnstile widget that permits both `nidiyan.com` and
+`www.nidiyan.com`. Use the same widget/site key on all forms. Set its keys without committing them
 or putting the secret in shell history:
 
 ```sh
@@ -238,7 +240,9 @@ or in About's "Say hello" section, or visit `https://nidiyan.com/subscribe.html`
 All forms use the same signup
 script and configuration without redirecting users on submission.
 The Function permits cross-origin requests from
-`https://nidiyan.com` and validates the Turnstile hostname server-side.
+`https://nidiyan.com` and `https://www.nidiyan.com` and validates both Turnstile
+hostnames server-side. `deploy`, `redeploy`, and `enable` apply these CORS origins
+automatically. Never use wildcard CORS to troubleshoot.
 Users enter
 their address and confirm it using an emailed link. Confirmation requires a
 button click so email link scanners do not subscribe people automatically.

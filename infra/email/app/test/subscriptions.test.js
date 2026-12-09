@@ -44,8 +44,9 @@ test('signup requires bot verification, explicit confirmation, and supports canc
     EMAIL_SENDER: 'posts@example.com'
   });
   let verified = false;
+  let hostname = 'unrelated.example';
   t.mock.method(globalThis, 'fetch', async () => ({
-    ok: true, async json() { return { success: verified, hostname: 'nidiyan.com' }; }
+    ok: true, async json() { return { success: verified, hostname }; }
   }));
   const request = (action, method, query = '') => ({
     params: { action }, method, query: new URLSearchParams(query),
@@ -55,6 +56,9 @@ test('signup requires bot verification, explicit confirmation, and supports canc
   assert.equal((await handler(request('subscribe', 'POST'), context)).status, 400);
   assert.equal(rows.size, 0);
   verified = true;
+  assert.equal((await handler(request('subscribe', 'POST'), context)).status, 400);
+  assert.equal(rows.size, 0);
+  hostname = 'www.nidiyan.com';
   assert.equal((await handler(request('subscribe', 'POST'), context)).status, 200);
   assert.equal(sentMessage.recipients.to[0].address, 'reader@example.com');
   const confirm = new URL(sentMessage.content.plainText.match(/https:[^\s]+\/api\/confirm[^\s]+/)[0]);
@@ -69,6 +73,10 @@ test('signup requires bot verification, explicit confirmation, and supports canc
   assert.equal((await handler(request('confirm', 'POST', confirm.search), context)).status, 400);
   assert.equal((await handler(request('unsubscribe', 'POST', unsubscribe.search), context)).status, 200);
   assert.equal(rows.get(`subscriber/${id}`).status, 'unsubscribed');
+  hostname = 'nidiyan.com';
+  rows.delete(`subscriber/${id}`);
+  assert.equal((await handler(request('subscribe', 'POST'), context)).status, 200);
+  assert.equal(rows.get(`subscriber/${id}`).status, 'pending');
   process.env.SIGNUP_ENABLED = 'false';
   assert.equal((await handler(request('subscribe', 'POST'), context)).status, 503);
 });
