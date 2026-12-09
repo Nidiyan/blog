@@ -7,6 +7,15 @@ or Azure call in the website signup flow.
 
 ## Configure a test form
 
+Before creating an account, visit `/newsletter-preview.html` in the branch's
+Cloudflare preview. It links to Home, About, and Subscribe with
+`?newsletter-mock=1`, enabling a local-only pretend form. Submission only
+navigates back to the gallery; addresses are not transmitted or stored.
+The gallery shows proposed confirmation/newsletter emails, check-inbox and
+confirmed screens, and an unsubscribe result concept. These are not Kit-rendered
+screens or inbox-tested HTML, and do not establish which customization a Kit
+plan permits. Normal URLs still require the real Kit configuration.
+
 1. Register with Kit and create a separate inline form for this experiment.
    Keep confirmation/double opt-in enabled; do not enable auto-confirm.
 2. Customize its labels, confirmation email, and success message. Keep the

@@ -67,7 +67,8 @@ for (const page of pages) {
         continue;
       }
       assert.ok(href.startsWith('/'), `Expected root-relative URL: ${href}`);
-      const target = href === '/' ? 'index.html' : href.slice(1);
+      const pathname = href.split(/[?#]/)[0];
+      const target = pathname === '/' ? 'index.html' : pathname.slice(1);
       assert.ok(existsSync(path.join(publicDir, target)), `Broken link ${href}`);
     }
   });
@@ -97,7 +98,37 @@ function loadSignup(config) {
         appendChild(element) { this.children.push(element); }
       })
     },
-    URL
+    URL,
+    URLSearchParams
+  });
+
+  test('newsletter mock enables a local journey without loading Kit or sending data', () => {
+    const email = { disabled: true };
+    const button = { disabled: true };
+    const status = {};
+    let submit, destination, notice;
+    runInNewContext(readFileSync(path.join(publicDir, 'subscribe.js'), 'utf8'), {
+      window: { location: {
+        search: '?newsletter-mock=1',
+        assign(url) { destination = url; }
+      } },
+      document: {
+        getElementById: id => id === 'subscription-form' ? {
+          before(element) { notice = element; },
+          querySelector: selector => selector === 'input' ? email : button,
+          addEventListener(event, callback) { assert.equal(event, 'submit'); submit = callback; }
+        } : status,
+        createElement: () => ({})
+      },
+      URLSearchParams
+    });
+    assert.equal(email.disabled, false);
+    assert.equal(button.disabled, false);
+    assert.match(notice.textContent, /no email is sent or saved/);
+    let prevented = false;
+    submit({ preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+    assert.equal(destination, '/newsletter-preview.html#check-inbox');
   });
   return { status, replacement };
 }

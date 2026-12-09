@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Non-functional design previews of the newsletter signup and email journey.">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Newsletter design mocks - Nidiyan</title>
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header wrap">
+      <a class="brand" href="/" aria-label="Nidiyan, home">nidiyan<span>.</span></a>
+      <nav aria-label="Main navigation"><a href="/posts.html">Posts</a><a href="/about.html">About</a></nav>
+    </header>
+    <main id="main" class="wrap page newsletter-preview">
+      <p class="eyebrow">Preview only / no account needed</p>
+      <h1>Letters, from start to finish<span class="accent">.</span></h1>
+      <p class="lede">A proposed newsletter experience. Nothing here sends email, confirms a subscription, or saves an address.</p>
+      <p class="mock-warning">These are our design mocks, not screenshots of Kit. Its native form, confirmation action, branding, required email footer, and unsubscribe pages may differ or have plan restrictions. The email cards below are browser mockups, not inbox-tested email templates.</p>
+
+      <section class="subscription-panel mock-step" id="signup">
+        <p class="eyebrow">1 / Signup on the blog</p>
+        <h2>Make room for a little reading.</h2>
+        <p>Try each existing page with a pretend signup enabled. Use a made-up address; submitting only brings you back to the next mock.</p>
+        <div class="mock-links">
+          <a class="button" href="/?newsletter-mock=1">Home signup</a>
+          <a class="button" href="/about.html?newsletter-mock=1">About signup</a>
+          <a class="button" href="/subscribe.html?newsletter-mock=1">Standalone signup</a>
+        </div>
+      </section>
+
+      <section class="subscription-panel mock-step" id="check-inbox">
+        <p class="eyebrow">2 / After submitting</p>
+        <h2>A small note is on its way.</h2>
+        <p>Check your inbox for a confirmation email. You're not on the list until you confirm.</p>
+        <a class="text-link" href="#confirmation-email">Open the pretend confirmation email</a>
+      </section>
+
+      <section class="mock-step" id="confirmation-email">
+        <p class="eyebrow">3 / Confirmation email mock</p>
+        <div class="mock-envelope">
+          <p><strong>From:</strong> Nidiyan &lt;posts@blog.nidiyan.com&gt;<br><strong>To:</strong> reader@example.com<br><strong>Subject:</strong> A little more reading. One small step.</p>
+          <article class="subscription-panel mock-letter">
+            <p class="brand">nidiyan<span>.</span></p>
+            <p class="eyebrow">Letters from Nidiyan</p>
+            <h2>A little more reading.<br>A little less scrolling.</h2>
+            <p>Thanks for making room for my words. Confirm below and I'll write when there's something new to read.</p>
+            <a class="button" href="#confirmed">Confirm my subscription</a>
+            <p class="subscription-note">Didn't ask for this? You can ignore this email. You won't join the list without confirming.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="subscription-panel mock-step" id="confirmed">
+        <p class="eyebrow">4 / Custom page after Kit confirms</p>
+        <h2>I'm glad you're here.</h2>
+        <p>You're on the list. The next time I have new words to share, they'll find their way to your inbox.</p>
+        <p>This could be our own static page after Kit processes confirmation. It does not add another confirmation button or replace Kit's validation.</p>
+        <a class="text-link" href="#newsletter-email">See a sample newsletter</a>
+      </section>
+
+      <section class="mock-step" id="newsletter-email">
+        <p class="eyebrow">5 / New-post email mock</p>
+        <div class="mock-envelope">
+          <p><strong>From:</strong> Nidiyan &lt;posts@blog.nidiyan.com&gt;<br><strong>To:</strong> reader@example.com<br><strong>Subject:</strong> A new letter: where to go</p>
+          <article class="subscription-panel mock-letter">
+            <p class="brand">nidiyan<span>.</span></p>
+            <p class="eyebrow">Something new to read</p>
+            <h2>where to go</h2>
+            <p>A new piece is waiting on the blog. Settle in whenever you have a quiet moment.</p>
+            <a class="button" href="/posts/where-to-go.html">Read the post</a>
+            <p>Until next time,<br>nidiyan</p>
+            <p class="subscription-note">You're receiving this because you confirmed your signup.<br><a href="#unsubscribe">Stop emails</a><br>[Required mailing address goes here; provider branding may apply.]</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="subscription-panel mock-step" id="unsubscribe">
+        <p class="eyebrow">6 / Unsubscribe design concept</p>
+        <h2>Thanks for reading along.</h2>
+        <p>You won't receive any more letters. You're always welcome back.</p>
+        <p class="mock-warning">This is a proposed result screen only. Kit controls the actual unsubscribe action and page; custom HTML or a redirect has not been verified. This link changes no real subscription.</p>
+        <a class="text-link" href="#signup">Start the mock again</a>
+      </section>
+    </main>
+    <footer class="site-footer wrap"><p>Design mocks only. No emails sent.</p><a href="/">Back to the blog</a></footer>
+  </body>
+</html>

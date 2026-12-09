@@ -3,6 +3,19 @@
   const form = document.getElementById('subscription-form');
   const status = document.getElementById('subscription-status');
   if (!form || !status) return;
+  if (new URLSearchParams(window.location?.search).get('newsletter-mock') === '1') {
+    const note = document.createElement('p');
+    note.textContent = 'Design mock only: no email is sent or saved. Kit appearance and behavior may differ.';
+    form.before(note);
+    form.querySelector('input').disabled = false;
+    form.querySelector('button').disabled = false;
+    status.textContent = 'Preview signup. Use a made-up email address.';
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      window.location.assign('/newsletter-preview.html#check-inbox');
+    });
+    return;
+  }
   if (!config?.kitFormUid && !config?.kitFormScriptUrl) return;
 
   let url;
