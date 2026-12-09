@@ -2,7 +2,7 @@
 
 This runbook covers the signup/confirmation/unsubscribe service only. Post
 announcements, dashboards, and monitoring are not implemented yet. Website
-Blob Storage and Front Door provisioning are also outside this folder.
+Cloudflare Pages website hosting is also outside this folder.
 
 ## Keep these available before an incident
 

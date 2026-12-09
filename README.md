@@ -41,9 +41,12 @@ asks for clarification rather than guessing. Creating a page does not deploy it.
 
 ## Hosting and routing
 
-The site is hosted on Azure and served at [nidiyan.com](https://nidiyan.com).
-Cloudflare manages DNS for the domain and forwards traffic to Azure Front Door
-(AFD), which routes requests to the Azure Blob Storage static website.
+The site is hosted on Cloudflare Pages and served at
+[nidiyan.com](https://nidiyan.com). Cloudflare manages DNS and HTTPS.
+Pages' GitHub integration automatically deploys `public/` when changes reach
+`main`; no website build step or GitHub Actions deployment workflow is needed.
+Configure the Pages project with framework preset None, build command `exit 0`,
+and build output directory `public`.
 
 ## Email subscriptions
 
@@ -52,4 +55,4 @@ script and an on-site signup form backed by a Function with email confirmation
 and unsubscribe.
 Setup is manual and signup defaults to disabled; merging does not deploy email
 resources. Post announcements and delivery monitoring are follow-up work.
-Provisioning the existing website hosting and Front Door is separate future work.
+The subscription backend remains on Azure, independent of website hosting.
