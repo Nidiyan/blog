@@ -117,7 +117,7 @@ async function changeStatus(request, action) {
     return page('<p>This link is invalid or expired.</p>', 400);
   }
   if (request.method === 'GET') {
-    return page(`<h1>${confirming ? 'Confirm subscription' : 'Unsubscribe'}</h1><form method="post"><button>${confirming ? 'Confirm subscription' : 'Unsubscribe'}</button></form>`);
+    return page(`<h1>${confirming ? "I can't wait for you to read what I write" : 'I already miss you'}</h1><form method="post"><button>${confirming ? 'Confirm subscription' : 'Unsubscribe'}</button></form>`);
   }
   await client.updateEntity({
     partitionKey: 'subscriber', rowKey: id,

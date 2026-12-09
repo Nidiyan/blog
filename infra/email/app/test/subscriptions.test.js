@@ -68,6 +68,7 @@ test('signup requires bot verification, explicit confirmation, and supports canc
   assert.notEqual(rows.get(`subscriber/${id}`).confirmationHash, confirm.searchParams.get('token'));
   const confirmationPage = await handler(request('confirm', 'GET', confirm.search), context);
   assert.equal(confirmationPage.status, 200);
+  assert.ok(confirmationPage.body.includes("<h1>I can't wait for you to read what I write</h1>"));
   assert.match(confirmationPage.body, /<form method="post"><button>Confirm subscription<\/button><\/form>/);
   assert.equal(confirmationPage.headers['Cache-Control'], 'no-store');
   assert.match(sentMessage.content.html, /href="https:\/\/test\.azurewebsites\.net\/api\/confirm\?id=[a-f0-9]+&amp;token=[a-f0-9]+"/);
@@ -76,6 +77,11 @@ test('signup requires bot verification, explicit confirmation, and supports canc
   assert.equal((await handler(request('confirm', 'POST', confirm.search), context)).status, 200);
   assert.equal(rows.get(`subscriber/${id}`).status, 'active');
   assert.equal((await handler(request('confirm', 'POST', confirm.search), context)).status, 400);
+  const unsubscribePage = await handler(request('unsubscribe', 'GET', unsubscribe.search), context);
+  assert.equal(unsubscribePage.status, 200);
+  assert.match(unsubscribePage.body, /<h1>I already miss you<\/h1>/);
+  assert.match(unsubscribePage.body, /<form method="post"><button>Unsubscribe<\/button><\/form>/);
+  assert.equal(rows.get(`subscriber/${id}`).status, 'active');
   assert.equal((await handler(request('unsubscribe', 'POST', unsubscribe.search), context)).status, 200);
   assert.equal(rows.get(`subscriber/${id}`).status, 'unsubscribed');
   hostname = 'nidiyan.com';
