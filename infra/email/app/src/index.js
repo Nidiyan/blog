@@ -82,7 +82,7 @@ async function subscribe(request) {
   });
   if (!verification.ok) throw new Error('ChallengeServiceUnavailable');
   const result = await verification.json();
-  if (!result.success || result.hostname !== 'nidiyan.com') {
+  if (!result.success || !['nidiyan.com', 'www.nidiyan.com'].includes(result.hostname)) {
     return page('<p>Bot check failed. Please reload and try again.</p>', 400);
   }
   const client = table();

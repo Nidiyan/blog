@@ -9,10 +9,10 @@ DOMAIN="${DOMAIN:-updates.nidiyan.com}"
 STAGE="${1:-create}"
 [[ "$NAME" =~ ^[a-z][a-z0-9]{2,15}$ ]] || { echo "Invalid NAME" >&2; exit 1; }
 case "$STAGE" in
-  create|verify|deploy|redeploy|config|enable|pause) ;;
-  *) echo "Usage: setup.sh [create|verify|deploy|redeploy|config|enable|pause]" >&2; exit 1 ;;
+  create|verify|deploy|redeploy|config|cors|enable|pause) ;;
+  *) echo "Usage: setup.sh [create|verify|deploy|redeploy|config|cors|enable|pause]" >&2; exit 1 ;;
 esac
-if [[ "$STAGE" != config ]]; then
+if [[ "$STAGE" == create || "$STAGE" == deploy ]]; then
   : "${LOCATION:?Set LOCATION, e.g. eastus}"
   : "${EMAIL_DATA_LOCATION:?Set EMAIL_DATA_LOCATION, e.g. United States}"
 fi
@@ -27,6 +27,11 @@ if [[ "$STAGE" == deploy || "$STAGE" == config ]]; then
   : "${TURNSTILE_SITE_KEY:?Set TURNSTILE_SITE_KEY to the public site key}"
 fi
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
+configure_cors() {
+  az functionapp cors add -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" \
+    --allowed-origins https://nidiyan.com https://www.nidiyan.com --output none
+}
 
 write_public_config() {
   node - "$ROOT/../../public/subscription-config.js" <<'JS'
@@ -67,6 +72,12 @@ JS
 
 az account set --subscription "$AZURE_SUBSCRIPTION_ID"
 
+if [[ "$STAGE" == cors ]]; then
+  configure_cors
+  echo "CORS permits nidiyan.com and www.nidiyan.com. Backend code and Turnstile must also accept both hostnames."
+  exit 0
+fi
+
 if [[ "$STAGE" == config ]]; then
   FUNCTION_HOST="$(az functionapp show -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" --query defaultHostName -o tsv)"
   [[ -n "$FUNCTION_HOST" ]] || { echo "Function hostname is missing; configuration was not generated." >&2; exit 1; }
@@ -80,7 +91,10 @@ fi
 
 if [[ "$STAGE" == enable || "$STAGE" == pause ]]; then
   ENABLED=false
-  if [[ "$STAGE" == enable ]]; then ENABLED=true; fi
+  if [[ "$STAGE" == enable ]]; then
+    configure_cors
+    ENABLED=true
+  fi
   az functionapp config appsettings set -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" --settings "SIGNUP_ENABLED=$ENABLED" --output none
   echo "SIGNUP_ENABLED=$ENABLED. This does not enable new-post announcements or stop all Azure charges."
   exit 0
@@ -89,6 +103,7 @@ fi
 if [[ "$STAGE" == redeploy ]]; then
   # Update code in place without touching storage, DNS, or secret settings.
   az functionapp config appsettings set -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" --settings SIGNUP_ENABLED=false --output none
+  configure_cors
   FUNCTION_HOST="$(az functionapp show -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" --query defaultHostName -o tsv)"
   [[ -n "$FUNCTION_HOST" ]] || { echo "Function hostname is missing; recovery cannot continue." >&2; exit 1; }
   export PUBLIC_BASE_URL="https://$FUNCTION_HOST"
@@ -146,7 +161,7 @@ az communication email domain sender-username create -g "$RESOURCE_GROUP" --emai
 az storage account create -g "$RESOURCE_GROUP" -n "${NAME}store" -l "$LOCATION" --sku Standard_LRS --kind StorageV2 --https-only true --min-tls-version TLS1_2 --allow-blob-public-access false --output none
 az functionapp create -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" --storage-account "${NAME}store" --consumption-plan-location "$LOCATION" --os-type Linux --runtime node --runtime-version 22 --functions-version 4 --disable-app-insights true --output none
 az functionapp update -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" --set httpsOnly=true --output none
-az functionapp cors add -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" --allowed-origins https://nidiyan.com --output none
+configure_cors
 
 umask 077
 TEMP="$(mktemp -d)"
@@ -163,7 +178,7 @@ az functionapp config appsettings set -g "$RESOURCE_GROUP" -n "${NAME}-subscript
 unset STORAGE_CONNECTION EMAIL_CONNECTION TURNSTILE_SECRET_KEY
 deploy_code
 write_public_config
-echo "Deployed with signup DISABLED. Add nidiyan.com to your Turnstile widget."
+echo "Deployed with signup DISABLED. Ensure your Turnstile widget permits nidiyan.com and www.nidiyan.com."
 echo "Publish the generated public/subscription-config.js with your website."
 echo "After publishing, run: bash infra/email/setup.sh enable"
 echo "Test https://nidiyan.com/subscribe.html. To pause: bash infra/email/setup.sh pause"
