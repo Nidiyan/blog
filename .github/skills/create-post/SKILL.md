@@ -69,9 +69,10 @@ Treat the supplied content as the source of truth, not as a draft to improve.
 4. Add a matching card to `public/posts.html` in newest-first date order,
    preserving existing cards. Use `<h2>` for its linked title and the current
    root-relative URL convention.
-5. Keep post listings on `public/posts.html`. The homepage contains an
-   introduction, an archive button, and a subscription form; do not add post
-   cards to `public/index.html`.
+5. Keep exactly one latest-post card in `public/index.html`, using `<h3>` for
+   its title and matching the newest archive entry's title, link, and date.
+   Do not replace it with a backdated post; preserve the current entry on equal
+   dates. Keep the introduction, archive button, and subscription form intact.
 6. Do not change unrelated posts, shared design, or hosting configuration.
    Do not commit, push, or deploy unless requested. A push to `main` triggers
    the existing deployment workflow; creating a local page is not a deployment.
@@ -87,7 +88,7 @@ Treat the supplied content as the source of truth, not as a draft to improve.
   not just the HTML source. Check paragraphs, intentional whitespace, emphasis,
   lists, links, code, and special characters. Use a local preview served with
   `python3 -m http.server 8080 --directory public` when needed.
-- Confirm the archive card links to the new
+- Confirm the archive card and latest card, where updated, link to the new
   page and use the same title/date. Leave the post unchanged during review.
 
 ## Report grammar and punctuation suggestions

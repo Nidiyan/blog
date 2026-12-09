@@ -69,7 +69,7 @@ test('signup is hosted on the blog and disabled until configured', () => {
   assert.doesNotMatch(config, /SECRET|CONNECTION_STRING/);
 });
 
-test('homepage offers post exploration followed by signup, without a post listing', () => {
+test('homepage offers post exploration, signup, and only the latest post', () => {
   const signup = readFileSync(path.join(publicDir, 'subscribe.html'), 'utf8');
   assert.match(signup, /Get new posts straight to your inbox/);
   assert.doesNotMatch(signup, /stored privately in Azure|Cloudflare Turnstile helps/);
@@ -77,8 +77,15 @@ test('homepage offers post exploration followed by signup, without a post listin
   const callout = home.indexOf('<section class="subscription-callout"');
   const explore = home.indexOf('<a class="button" href="/posts.html">Explore the posts');
   assert.ok(explore >= 0 && callout > explore);
-  assert.doesNotMatch(home, /From the notebook|class="post-card|href="\/posts\//);
-  const section = home.slice(callout, home.indexOf('</main>'));
+  const latest = home.indexOf('<section class="latest"');
+  assert.ok(latest > callout);
+  const cards = [...home.matchAll(/<article class="post-card[^"]*">([\s\S]*?)<\/article>/g)];
+  assert.equal(cards.length, 1);
+  const archive = readFileSync(path.join(publicDir, 'posts.html'), 'utf8');
+  const newest = archive.match(/<article class="post-card">([\s\S]*?)<\/article>/)[1];
+  assert.equal(cards[0][1].match(/<time[^>]*>[^<]+<\/time>/)[0], newest.match(/<time[^>]*>[^<]+<\/time>/)[0]);
+  assert.equal(cards[0][1].match(/<h3>(.*?)<\/h3>/)[1], newest.match(/<h2>(.*?)<\/h2>/)[1]);
+  const section = home.slice(callout, latest);
   assert.match(section, /<form id="subscription-form"/);
   assert.match(section, /name="email" type="email"/);
   assert.match(section, /type="submit"/);
