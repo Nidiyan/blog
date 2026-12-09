@@ -69,7 +69,7 @@ Treat the supplied content as the source of truth, not as a draft to improve.
 4. Add a matching card to `public/posts.html` in newest-first date order,
    preserving existing cards. Use `<h2>` for its linked title and the current
    root-relative URL convention.
-5. Keep exactly one latest-post card in `public/index.html`, using `<h3>` for
+5. Keep exactly one latest-post card in `public/index.html`, using `<h2>` for
    its title and matching the newest archive entry's title, link, and date.
    Do not replace it with a backdated post; preserve the current entry on equal
    dates. Keep the introduction, archive button, and subscription form intact.

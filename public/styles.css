@@ -115,8 +115,8 @@ h3 { font-size: 1.9rem; letter-spacing: -0.03em; }
 }
 .button:hover { color: var(--surface); background: var(--olive); transform: translateY(-5px) rotate(-2deg); box-shadow: 5px 7px 0 var(--ink); }
 .text-link { display: inline-block; font-size: 0.85rem; font-weight: 600; text-decoration: none; padding-bottom: 0.2rem; border-bottom: 1px solid var(--line); }
-.text-link span, .button span, .section-heading a span { display: inline-block; margin-left: 0.5rem; transition: transform 200ms ease; }
-.text-link:hover span, .button:hover span, .section-heading a:hover span { transform: translate(3px, -3px); }
+.text-link span, .button span { display: inline-block; margin-left: 0.5rem; transition: transform 200ms ease; }
+.text-link:hover span, .button:hover span { transform: translate(3px, -3px); }
 .text-link:hover { border-color: var(--accent); }
 
 .subscription-form { display: grid; gap: 1rem; max-width: 32rem; margin-block: 2rem; }
@@ -192,24 +192,23 @@ h3 { font-size: 1.9rem; letter-spacing: -0.03em; }
 .subscription-inline [role="status"] { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.75rem; }
 .subscription-inline [role="status"]:empty { display: none; }
 .connect .connect-subscription { margin: 1.5rem 0 0; border-bottom: 0; padding-bottom: 0; }
-main > .subscription-callout {
-  gap: 0.75rem 2rem;
-  padding: 1.25rem 1.5rem;
+.home-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  padding-bottom: 3rem;
+}
+.home-highlights .subscription-callout {
+  display: block;
+  margin: 0;
+  padding: 1.5rem;
   border: 2px solid var(--ink);
   border-radius: 1rem;
   background: var(--cream);
 }
-main > .subscription-callout h2 { font-size: 1.6rem; }
-main > .subscription-callout .subscription-inline { flex-grow: 1; max-width: 32rem; }
-main > .subscription-callout .button { border-radius: 0.7rem 1.8rem 1.8rem 0.7rem; }
-main > .subscription-callout .button span { margin-left: 0.25rem; }
-.latest { padding-bottom: 4rem; }
-.section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: 0.75rem; }
-.section-heading h2 { margin-block: 0 1rem; }
-.section-heading a { flex-shrink: 0; font-size: 0.8rem; text-decoration: none; }
-.home-posts { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
-.home-posts .post-card:nth-child(2) { background: var(--tan); }
-.home-posts .post-card:nth-child(3) { background: var(--cream); }
+.home-highlights .subscription-callout h2 { margin-bottom: 1.25rem; font-size: 1.6rem; }
+.home-highlights .subscription-inline .button { border-radius: 0.7rem 1.8rem 1.8rem 0.7rem; }
+.home-highlights .subscription-inline .button span { margin-left: 0.25rem; }
 .post-card {
   position: relative;
   padding: 2rem;
@@ -224,9 +223,8 @@ main > .subscription-callout .button span { margin-left: 0.25rem; }
 .post-card h2, .post-card h3 { margin: 0.9rem 0; }
 .post-card h2 a, .post-card h3 a { text-decoration: none; }
 .post-card > p:not(.eyebrow) { color: var(--muted); max-width: 620px; margin-bottom: 1.5rem; }
-.featured-post { grid-column: 1 / -1; overflow: hidden; background: var(--yellow); padding: 2.5rem 3rem; }
-.featured-post h3 { font-size: clamp(2.4rem, 4.5vw, 3.8rem); max-width: 75%; }
-.featured-post .text-link { border-color: var(--ink); }
+.home-highlights .home-latest { padding: 1.5rem; background: var(--yellow); }
+.home-latest .text-link { border-color: var(--ink); }
 .post-list { display: grid; gap: 1.25rem; margin-top: 3rem; counter-reset: entries; }
 .post-list .post-card { padding: 2.5rem 6rem 2.5rem 2.5rem; counter-increment: entries; }
 .post-list .post-card::after { content: counter(entries, decimal-leading-zero); position: absolute; right: 2rem; top: 2rem; color: var(--accent); font: italic 1.5rem Georgia, serif; }
@@ -265,10 +263,10 @@ article.prose { margin-inline: auto; }
 }
 
 @media (max-width: 760px) {
+  .home-highlights { grid-template-columns: minmax(0, 1fr); }
   .hero { gap: 1rem; padding-block: 4rem; }
   .hero h1 { font-size: clamp(4.5rem, 12vw, 7rem); }
   .hero .eyebrow { max-width: 200px; }
-  .featured-post { padding: 2rem; }
   .post-card { padding: 1.5rem; }
 }
 
@@ -281,11 +279,6 @@ article.prose { margin-inline: auto; }
   .hero .eyebrow { max-width: none; font-size: 0.6rem; }
   .hero h1 { font-size: clamp(4.5rem, 22vw, 7rem); }
   .hero-photo { width: 80%; max-width: 300px; }
-  .section-heading h2 { font-size: 1.65rem; }
-  .section-heading a { font-size: 0.75rem; }
-  .home-posts { grid-template-columns: 1fr; }
-  .featured-post { padding: 1.5rem; }
-  .featured-post h3 { max-width: 100%; font-size: 2.4rem; }
   .page { padding-block: 3rem; }
   .post-list .post-card { padding: 1.5rem; }
   .post-list .post-card::after { display: none; }
