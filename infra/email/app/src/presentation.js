@@ -2,7 +2,7 @@ const escape = value => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
 
-const smiley = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+const smiley = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
 <circle cx="32" cy="32" r="31" fill="#f7efe1"/>
 <g transform="rotate(-23 32 32)" fill="none" stroke="#38291f" stroke-linecap="round" stroke-linejoin="round">
 <path d="M9 19C13 10 22 5 31 5C38 5 44 7 49 12M54 18C58 25 59 34 56 41M52 48C46 56 37 60 27 58C15 56 7 48 5 37M5 30C5 28 6 25 6 24" stroke-width="4"/>
@@ -27,7 +27,7 @@ a{color:inherit;text-underline-offset:4px}.brand{font:bold 28px Georgia,serif;le
 main{padding:48px 0}.letter-card{padding:clamp(24px,6vw,44px);background:#fffaf1;border:1px solid #d8c8b3;border-top:4px solid #98402d;border-radius:2px;box-shadow:7px 7px 0 #f7efe1,8px 8px 0 #d8c8b3}
 .eyebrow{margin:0;color:#756457;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase}
 .letter-meta{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:32px}
-.stamp{display:grid;place-items:center;flex-shrink:0;width:48px;height:56px;border:1px dashed #98402d;outline:1px solid #d8c8b3;outline-offset:3px}
+.stamp{display:grid;place-items:center;flex-shrink:0;width:56px;height:56px;border-radius:50%;background:#f4d9a7}
 h1{margin:0 0 20px;font:normal clamp(32px,7vw,46px)/1.12 Georgia,serif;letter-spacing:-1.5px;overflow-wrap:anywhere}
 .letter-card p{margin:0 0 20px}.letter-card .eyebrow{margin:0}.copy{color:#756457}form{margin:28px 0 0}
 button{width:100%;padding:14px 20px;border:1px solid #98402d;border-radius:2px;background:#98402d;color:#fffaf1;font:600 16px/1.4 system-ui,sans-serif;cursor:pointer}
@@ -52,7 +52,7 @@ function confirmationEmail(confirm, unsubscribe) {
 <table role="presentation" width="560" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:560px;">
 <tr><td style="padding:0 0 24px;font:bold 28px Georgia,serif;letter-spacing:-1px;"><a href="https://nidiyan.com" style="color:#38291f;text-decoration:none;">nidiyan<span style="color:#98402d;">.</span></a></td></tr>
 <tr><td style="padding:32px 24px;background-color:#fffaf1;border:1px solid #d8c8b3;border-top:4px solid #98402d;">
-<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:32px;"><tr><td style="color:#756457;font:600 10px/1.6 Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;">Letters from Nidiyan</td><td width="44" height="52" align="center" style="border:1px dashed #98402d;"><img src="https://nidiyan.com/smiley.png" width="32" height="32" alt="" style="display:block;border:0;"></td></tr></table>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:32px;"><tr><td style="color:#756457;font:600 10px/1.6 Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;">Letters from Nidiyan</td><td width="56" height="56" align="center"><img src="https://nidiyan.com/smiley.png" width="56" height="56" alt="" style="display:block;border:0;"></td></tr></table>
 <h1 style="margin:0 0 24px;color:#38291f;font:normal 40px/1.12 Georgia,serif;letter-spacing:-1px;">One small hello.</h1>
 <p style="margin:0 0 16px;color:#38291f;font:18px/1.7 Georgia,serif;">You asked to hear when I write something new. I'd love that.</p>
 <p style="margin:0 0 24px;color:#756457;font:16px/1.7 Arial,sans-serif;">Open the page below, then choose &ldquo;Yes, keep me posted&rdquo; to confirm you'd like new blog posts by email.</p>
