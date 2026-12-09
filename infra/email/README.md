@@ -58,8 +58,9 @@ az functionapp config appsettings set \
   --settings SIGNUP_ENABLED=true --output none
 ```
 
-Use the inline signup form on `https://nidiyan.com/`, before "From the notebook",
-or visit `https://nidiyan.com/subscribe.html`. Both forms use the same signup
+Use the compact inline signup forms on `https://nidiyan.com/`, before "From the notebook",
+or in About's "Say hello" section, or visit `https://nidiyan.com/subscribe.html`.
+All forms use the same signup
 script and configuration without redirecting users on submission.
 The Function permits cross-origin requests from
 `https://nidiyan.com` and validates the Turnstile hostname server-side.
@@ -67,8 +68,7 @@ Users enter
 their address and confirm it using an emailed link. Confirmation requires a
 button click so email link scanners do not subscribe people automatically.
 The confirmation email also includes a cancellation/unsubscribe link.
-Confirmation and cancellation pages are served by the Function. The blog's
-About page links to the signup form.
+Confirmation and cancellation pages are served by the Function.
 Set `SIGNUP_ENABLED=false` to pause signups.
 
 The initial implementation caps confirmation attempts at 50 per UTC day across

@@ -86,6 +86,22 @@ test('subscription copy is concise and the homepage invites signup before the no
   assert.match(home, /src="\/subscribe.js" defer/);
 });
 
+test('home and About have compact inline signup forms with accessible labels', () => {
+  for (const page of ['index.html', 'about.html']) {
+    const html = readFileSync(path.join(publicDir, page), 'utf8');
+    assert.match(html, /New posts, by email\./);
+    assert.equal((html.match(/<form id="subscription-form"/g) || []).length, 1);
+    assert.match(html, /<label class="visually-hidden" for="subscription-email">Email address<\/label>/);
+    assert.match(html, /id="subscription-email" name="email" type="email"/);
+    assert.match(html, /id="bot-check"/);
+    assert.match(html, /id="subscription-status" role="status"/);
+    assert.match(html, /src="\/subscription-config.js" defer/);
+    assert.match(html, /src="\/subscribe.js" defer/);
+  }
+  const about = readFileSync(path.join(publicDir, 'about.html'), 'utf8');
+  assert.ok(about.indexOf('connect-subscription') > about.indexOf('class="social-links"'));
+});
+
 test('About offers social links in the requested order and other pages remain script-free', () => {
   const html = readFileSync(path.join(publicDir, 'about.html'), 'utf8');
   const links = [...html.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)/g)]
@@ -99,7 +115,7 @@ test('About offers social links in the requested order and other pages remain sc
       { href: 'mailto:nidiyanblog@gmail.com', label: 'Email' }
     ]
   );
-  for (const page of pages.filter(page => !['subscribe.html', 'index.html'].includes(page))) {
+  for (const page of pages.filter(page => !['subscribe.html', 'index.html', 'about.html'].includes(page))) {
     const content = readFileSync(path.join(publicDir, page), 'utf8');
     assert.doesNotMatch(content, /<form/i);
     assert.doesNotMatch(content, /<script(?! type="application\/ld\+json")/i);
