@@ -133,9 +133,14 @@ bash infra/email/setup.sh redeploy
 ```
 
 `redeploy` replaces application code only, keeps existing secret settings and
-subscriber storage, and leaves signup disabled. It installs dependencies from
-the lockfile and probes for the expected disabled-signup response after upload.
-It does not fix bad credentials or recreate a missing Function App.
+subscriber storage, and leaves signup disabled. It uploads source and the
+lockfile for Azure to install dependencies with a
+remote build, then probes for the expected disabled-signup response after upload.
+It enables both remote-build flags and removes `WEBSITE_RUN_FROM_PACKAGE` to
+avoid conflicting deployment modes. This override is deployment configuration,
+not a subscriber credential. It does not fix bad credentials or recreate a
+missing Function App. Record previous build settings and any package reference
+securely before deployment if you need rollback.
 
 If a deployment fails, inspect Azure deployment logs, fix the error, and rerun
 `redeploy`. Failure does not enable signup. Never use `enable` to bypass a
@@ -209,9 +214,9 @@ az functionapp restart -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions"
 
 ### Remote-build recovery
 
-If dependencies are missing on Azure despite local packaging, a source-only
+The setup script now uses the same source-only
 [remote build](https://learn.microsoft.com/en-us/azure/azure-functions/deployment-zip-push)
-is an alternative to local dependency packaging. An operator reported the
+used in the earlier recovery. An operator reported the
 expected paused HTTP 503 response after this procedure; full email delivery and
 a disaster-recovery rehearsal are still unverified. It replaces deployed
 code and changes build settings, but does not intentionally recreate resources,
@@ -260,10 +265,10 @@ and function discovery afterward; allow time for startup, but do not equate an
 accepted upload with readiness. If still unavailable, capture fresh deployment
 and startup errors rather than repeatedly uploading the same package.
 
-This manual flow does not generate `public/subscription-config.js`.
-It also leaves remote-build flags enabled; `setup.sh` currently packages local
-dependencies and does not normalize those flags. Do not blindly alternate the
-two deployment methods. For rollback, select the recorded known-good commit
+Prefer `setup.sh redeploy`, which applies this remote-build flow, repairs CORS,
+and checks readiness. The manual flow above does not generate
+`public/subscription-config.js` or repair CORS.
+For rollback, select the recorded known-good commit
 and deployment method, restore the previous build flags (remove previously
 absent settings), and redeploy its matching package. Restore a saved package
 reference only if it is still valid, using a secure operator workflow.

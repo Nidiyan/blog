@@ -17,7 +17,7 @@ if [[ "$STAGE" == create || "$STAGE" == deploy ]]; then
   : "${EMAIL_DATA_LOCATION:?Set EMAIL_DATA_LOCATION, e.g. United States}"
 fi
 TOOLS=(az node)
-if [[ "$STAGE" == deploy || "$STAGE" == redeploy ]]; then TOOLS+=(npm zip); fi
+if [[ "$STAGE" == deploy || "$STAGE" == redeploy ]]; then TOOLS+=(zip); fi
 for tool in "${TOOLS[@]}"; do command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 1; }; done
 node -e 'if (Number(process.versions.node.split(".")[0]) < 22) { console.error("Node.js 22 or later is required."); process.exit(1); }'
 if [[ "$STAGE" == deploy ]]; then
@@ -51,8 +51,14 @@ JS
 }
 
 deploy_code() {
-  (cd "$ROOT/app" && npm ci --omit=dev --quiet && zip -qr "$TEMP/app.zip" host.json package.json package-lock.json src node_modules)
-  az functionapp deployment source config-zip -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" --src "$TEMP/app.zip" --output none
+  (cd "$ROOT/app" && zip -qr "$TEMP/app.zip" host.json package.json package-lock.json src)
+  az functionapp config appsettings set -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" \
+    --settings SCM_DO_BUILD_DURING_DEPLOYMENT=true ENABLE_ORYX_BUILD=true --output none
+  # Run-from-package overrides conflict with Linux Consumption remote builds.
+  az functionapp config appsettings delete -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" \
+    --setting-names WEBSITE_RUN_FROM_PACKAGE --output none
+  az functionapp deployment source config-zip -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" \
+    --src "$TEMP/app.zip" --build-remote true --output none
   node --input-type=module <<'JS'
 import { setTimeout } from 'node:timers/promises';
 let ready = false;
@@ -61,12 +67,13 @@ for (let attempt = 0; attempt < 12; attempt++) {
     const response = await fetch(`${process.env.PUBLIC_BASE_URL}/api/subscribe`, { signal: AbortSignal.timeout(10000) });
     ready = response.status === 503 && (await response.text()).includes('Subscriptions are not open yet.');
     if (ready) break;
+    console.error('Function readiness probe HTTP status:', response.status);
   } catch (error) {
     console.error('Function readiness probe failed:', error.name);
   }
   await setTimeout(5000);
 }
-if (!ready) throw new Error('Function did not become ready; inspect deployment logs before enabling signup.');
+if (!ready) throw new Error('Function did not become ready; keep signup paused and follow infra/email/RECOVERY.md startup and deployment checks.');
 JS
 }
 
