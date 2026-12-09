@@ -19,9 +19,11 @@ From the repository root, serve the site with Python 3:
 python3 -m http.server 8080 --directory public
 ```
 
-Open `http://localhost:8080`. Node.js 22 or later is needed only for the tests:
+Open `http://localhost:8080`. To run site and subscription tests, use Node.js 22
+or later and install the backend test dependencies first:
 
 ```sh
+npm ci --prefix infra/email/app
 npm test
 ```
 
