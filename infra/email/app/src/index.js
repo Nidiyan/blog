@@ -3,21 +3,7 @@ const { TableClient } = require('@azure/data-tables');
 const { EmailClient } = require('@azure/communication-email');
 const { randomBytes } = require('node:crypto');
 const { hash, validToken, normalizeEmail } = require('./security');
-
-const page = (body, status = 200) => ({
-  status,
-  headers: {
-    'Content-Type': 'text/html; charset=utf-8',
-    'Cache-Control': 'no-store',
-    'Referrer-Policy': 'no-referrer',
-    'X-Content-Type-Options': 'nosniff',
-    'Content-Security-Policy': "default-src 'none'; script-src https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
-  },
-  body: `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Blog subscriptions</title><body><main>${body}<p><a href="https://nidiyan.com">Back to the blog</a></p></main></body></html>`
-});
-const escape = value => String(value).replace(/[&<>"']/g, char => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-})[char]);
+const { page, confirmationEmail } = require('./presentation');
 const generic = () => page('<p>If confirmation is needed, an email will arrive shortly. Check your spam folder too.</p>');
 const table = () => TableClient.fromConnectionString(process.env.AzureWebJobsStorage, 'Subscribers');
 
@@ -112,11 +98,7 @@ async function subscribe(request) {
   const operation = await sender.beginSend({
     senderAddress: process.env.EMAIL_SENDER,
     recipients: { to: [{ address: email }] },
-    content: {
-      subject: 'Confirm your blog subscription',
-      plainText: `Confirm your subscription to new posts at nidiyan.com:\n${confirm}\n\nThis link expires in 24 hours. If you did not request this, ignore this email.\nCancel this request: ${unsubscribe}`,
-      html: `<p>Confirm your subscription to new posts at nidiyan.com:</p><p><a href="${escape(confirm)}">Confirm subscription</a></p><p>This link expires in 24 hours. If you did not request this, ignore this email.</p><p><a href="${escape(unsubscribe)}">Cancel this request</a></p>`
-    }
+    content: confirmationEmail(confirm, unsubscribe)
   });
   const sent = await operation.pollUntilDone();
   if (sent.status !== 'Succeeded') throw new Error('ConfirmationSendFailed');

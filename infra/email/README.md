@@ -11,9 +11,18 @@ below also includes future announcement/delivery features not yet implemented.
 | `setup.sh` | Resource creation, verification, deployment, code-only redeployment, enable/pause. |
 | `config.example.sh` | Non-secret deployment settings to copy and fill in outside the checkout. |
 | `app/` | Function source, pinned dependency lockfile, runtime configuration, and tests. |
+| `app/src/presentation.js` | Styled confirmation email (HTML and plain text) and confirmation/unsubscribe/result pages. Uses inline email styling and no remote images or tracking. |
 | `../../public/` | Website signup forms and generated public endpoint/site-key configuration. |
 | [RUNBOOK.md](RUNBOOK.md) | Plain-language service flow, safe checks, controlled tests, pause/reopen, and symptom-based triage. |
 | [RECOVERY.md](RECOVERY.md) | Incident triage, code rollback, rebuilding resources, and data-loss limitations. |
+
+The standalone signup page lives in `public/subscribe.html`, with scoped styling
+in `public/styles.css`; Home and About have their own inline forms. All three
+use `public/subscribe.js`. Website changes publish through Cloudflare Pages.
+Email templates and confirmation/unsubscribe pages live in
+`app/src/presentation.js` and require `setup.sh redeploy` on Azure after merging;
+redeploy leaves signup paused. The email includes both HTML and plain text,
+and confirmation/unsubscribe still require an explicit button press.
 
 **Rebuilding infrastructure is not restoring subscribers.** This repository does
 not yet configure table backups or a data-restore command; private backups and a
@@ -409,6 +418,56 @@ Enforce a global sending pause and per-campaign cap in the backend.
    operational alerts are ready. Enable automatic announcements separately.
 
 ## Estimated costs and controls
+
+### Simple signup-only estimate
+
+The current flow sends one confirmation email for each eligible new signup.
+Confirmation and unsubscribe button clicks do not send another email. Active
+duplicates and requests inside the cooldown do not send one either.
+
+Using the published email rates below and a conservative **0.2 MB per message**:
+
+`email cost = messages sent x ($0.00025 + 0.2 x $0.00012)`
+
+| Confirmation emails per month | Email cost only |
+| ---: | ---: |
+| 100 | $0.03 |
+| 500 | $0.14 |
+| 1,000 | $0.27 |
+| 1,550 | $0.42 |
+
+For the whole small signup service, plan **$1-$5/month**, assuming low traffic,
+small storage, and an available eligible Functions free grant. This is not a
+guaranteed maximum: storage/requests and future monitoring are additional.
+Azure credits can offset eligible charges; they do not change the underlying
+rates. Verify your subscription's eligibility and actual bill in Cost Analysis.
+Pausing stops new confirmation sends, not all infrastructure charges.
+
+### Where subscriber data and emails live
+
+- **Subscriber addresses:** private Azure Table Storage in the `Subscribers`
+  table (`${NAME}store`). Records include the email, pending/active/unsubscribed
+  status, consent timestamps, and token hashes. The address is stored as a
+  readable field; the hashed row key is not encryption. Only authorized
+  operators/runtime should have table access. Unsubscribe marks a record; it
+  does not delete it.
+- **Message templates:** code in `app/src/presentation.js`, deployed to the
+  Function. The app generates each message when sending; it does not maintain a
+  sent-mail inbox or archive message bodies in the subscriber table.
+- **Delivered messages:** recipients' mailbox providers store their copies.
+  Azure Communication Services processes delivery and can retain service data
+  under its own policies; do not assume this application controls provider
+  retention. Raw confirmation/unsubscribe tokens are carried in the email,
+  while only their hashes are stored in the subscriber record.
+- **Future dashboards:** not implemented. Prefer private, aggregate metrics
+  (subscriber states, signup/error counts, sends/delivery, and cost). Delivery
+  metrics need provider events; a successful send API result or pending row
+  cannot establish inbox delivery. Subscriber-state counts need authorized
+  storage access or an aggregate collector; they are not automatically
+  available as built-in Function metrics. Logs, alerts, and collectors may add
+  costs and must exclude addresses and token-bearing URLs.
+
+### Detailed assumptions and future sending
 
 The current script creates **classic Consumption**, not Premium, Dedicated, or
 Flex hosting. There is no dedicated database server, additional Front Door,

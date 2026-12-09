@@ -17,18 +17,23 @@
       <a class="brand" href="/" aria-label="Nidiyan, home">nidiyan<span>.</span></a>
       <nav aria-label="Main navigation"><a href="/posts.html">Posts</a><a href="/about.html">About</a></nav>
     </header>
-    <main id="main" class="wrap page">
-      <p class="eyebrow">Keep in touch</p>
+    <main id="main" class="wrap page subscription-page">
+      <p class="eyebrow">Letters from the blog</p>
       <h1>New words, by email<span class="accent">.</span></h1>
       <p class="lede">Get new posts straight to your inbox. Unsubscribe at any time.</p>
+      <section class="subscription-panel" aria-label="Email signup">
+      <p class="subscription-panel-title">Make room for a little reading.</p>
+      <p class="subscription-panel-copy">Leave your email below. We'll send a link so you can confirm it's you.</p>
       <form id="subscription-form" class="subscription-form">
         <label for="subscription-email">Email address</label>
-        <input id="subscription-email" name="email" type="email" maxlength="254" autocomplete="email" required disabled>
+        <input id="subscription-email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" aria-describedby="subscription-note" required disabled>
         <div id="bot-check"></div>
         <button class="button" type="submit" disabled>Subscribe</button>
       </form>
       <p id="subscription-status" role="status" aria-live="polite">Subscriptions are not open yet.</p>
+      <p id="subscription-note" class="subscription-note">Just new posts. No noise. Unsubscribe whenever you like.</p>
       <noscript><p>JavaScript is required for the signup form and bot protection.</p></noscript>
+      </section>
     </main>
     <footer class="site-footer wrap"><p>Written with care. Hosted simply.</p><a href="/posts.html">Explore the posts</a></footer>
   </body>

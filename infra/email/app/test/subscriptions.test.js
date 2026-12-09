@@ -66,7 +66,12 @@ test('signup requires bot verification, explicit confirmation, and supports canc
   const id = confirm.searchParams.get('id');
   assert.equal(rows.get(`subscriber/${id}`).status, 'pending');
   assert.notEqual(rows.get(`subscriber/${id}`).confirmationHash, confirm.searchParams.get('token'));
-  await handler(request('confirm', 'GET', confirm.search), context);
+  const confirmationPage = await handler(request('confirm', 'GET', confirm.search), context);
+  assert.equal(confirmationPage.status, 200);
+  assert.match(confirmationPage.body, /<form method="post"><button>Confirm subscription<\/button><\/form>/);
+  assert.equal(confirmationPage.headers['Cache-Control'], 'no-store');
+  assert.match(sentMessage.content.html, /href="https:\/\/test\.azurewebsites\.net\/api\/confirm\?id=[a-f0-9]+&amp;token=[a-f0-9]+"/);
+  assert.match(sentMessage.content.html, /href="https:\/\/test\.azurewebsites\.net\/api\/unsubscribe\?id=[a-f0-9]+&amp;token=[a-f0-9]+"/);
   assert.equal(rows.get(`subscriber/${id}`).status, 'pending');
   assert.equal((await handler(request('confirm', 'POST', confirm.search), context)).status, 200);
   assert.equal(rows.get(`subscriber/${id}`).status, 'active');
