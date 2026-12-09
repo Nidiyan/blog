@@ -101,8 +101,10 @@ function loadSignup(config) {
     URL,
     URLSearchParams
   });
+  return { status, replacement };
+}
 
-  test('newsletter mock enables a local journey without loading Kit or sending data', () => {
+test('newsletter mock enables a local journey without loading Kit or sending data', () => {
     const email = { disabled: true };
     const button = { disabled: true };
     const status = {};
@@ -129,9 +131,7 @@ function loadSignup(config) {
     submit({ preventDefault() { prevented = true; } });
     assert.equal(prevented, true);
     assert.equal(destination, '/newsletter-preview.html#check-inbox');
-  });
-  return { status, replacement };
-}
+});
 
 test('signup stays disabled without Kit configuration and never falls back to Azure', () => {
   for (const config of [undefined, {}, { kitFormUid: '', kitFormScriptUrl: '' },
