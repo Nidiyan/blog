@@ -60,5 +60,13 @@ Setup is manual and signup defaults to disabled; merging does not deploy email
 resources. Post announcements and delivery monitoring are follow-up work.
 The subscription backend remains on Azure, independent of website hosting.
 
+Reader-facing signup uses **Letters from Nidiyan**, with "Keep me posted" and
+"Stop emails" actions rather than subscription language. The signup,
+confirmation, and leave-list pages share a warm stationery design with the
+confirmation email (HTML and plain text). Existing URLs and the explicit
+confirmation/cancellation steps are unchanged. Backend page copy lives in
+`infra/email/app/src/index.js`; shared page and email templates live in
+`infra/email/app/src/presentation.js`. Both require a separate backend deployment.
+
 See the [email architecture and cost design](arch-designs/email/README.md) for
 the current flow, planned announcements, cost estimates, and operational tradeoffs.

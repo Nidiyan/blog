@@ -11,41 +11,49 @@ const page = (body, status = 200) => ({
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
   },
-  body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Blog subscriptions - Nidiyan</title>
+  body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Letters - Nidiyan</title>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#f7efe1;color:#38291f;font:16px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-.wrap{width:min(100% - 40px,560px);margin:0 auto}header{padding:32px 0;border-bottom:1px solid #d8c8b3}
+.wrap{width:min(100% - 40px,600px);margin:0 auto}header{padding:24px 0;border-bottom:1px solid #d8c8b3}
 a{color:inherit;text-underline-offset:4px}.brand{font:bold 28px Georgia,serif;letter-spacing:-1px;text-decoration:none}.brand span{color:#98402d}
-main{padding:56px 0}.subscription-card{padding:clamp(24px,6vw,40px);background:#fffaf1;border:1px solid #d8c8b3;border-radius:16px;box-shadow:0 12px 32px #38291f08}
-.eyebrow{margin:0 0 20px;color:#756457;font-size:11px;font-weight:600;letter-spacing:2px;text-transform:uppercase}
-h1{margin:0 0 20px;font:normal clamp(30px,6vw,40px)/1.15 Georgia,serif;letter-spacing:-1px}
-.subscription-card>p{margin:0 0 20px}.subscription-card>p:first-child{font:normal 28px/1.3 Georgia,serif}form{margin:28px 0 0}
-button{width:100%;padding:14px 20px;border:1px solid #98402d;border-radius:8px;background:#98402d;color:#fffaf1;font:600 16px/1.4 system-ui,sans-serif;cursor:pointer}
+main{padding:48px 0}.letter-card{padding:clamp(24px,6vw,44px);background:#fffaf1;border:1px solid #d8c8b3;border-top:4px solid #98402d;border-radius:2px;box-shadow:7px 7px 0 #f7efe1,8px 8px 0 #d8c8b3}
+.eyebrow{margin:0;color:#756457;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase}
+.letter-meta{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:32px}
+.stamp{display:grid;place-items:center;flex-shrink:0;width:48px;height:56px;border:1px dashed #98402d;outline:1px solid #d8c8b3;outline-offset:3px;color:#98402d;font:italic 28px Georgia,serif}
+h1{margin:0 0 20px;font:normal clamp(32px,7vw,46px)/1.12 Georgia,serif;letter-spacing:-1.5px;overflow-wrap:anywhere}
+.letter-card p{margin:0 0 20px}.letter-card .eyebrow{margin:0}.copy{color:#756457}form{margin:28px 0 0}
+button{width:100%;padding:14px 20px;border:1px solid #98402d;border-radius:2px;background:#98402d;color:#fffaf1;font:600 16px/1.4 system-ui,sans-serif;cursor:pointer}
 button:hover{background:#7f3425}a:focus-visible,button:focus-visible{outline:3px solid #98402d;outline-offset:4px}
+.letter-card .signoff{margin:32px 0 0;padding-top:24px;border-top:1px dashed #d8c8b3;color:#756457;font-size:13px}.signoff span{display:inline-block;margin-top:4px;color:#38291f;font:italic 24px Georgia,serif}
 .back{display:inline-block;margin-top:28px;font-size:14px;color:#756457}footer{padding-bottom:32px;font-size:12px;color:#756457}
+.skip{position:absolute;top:-100px;left:20px;padding:8px;background:#fffaf1}.skip:focus{top:8px}
 </style></head><body><header class="wrap"><a class="brand" href="https://nidiyan.com">nidiyan<span>.</span></a></header>
-<main class="wrap"><p class="eyebrow">A note from the blog</p><section class="subscription-card" aria-label="Subscription">${body}</section><a class="back" href="https://nidiyan.com">Back to the blog</a></main>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main" class="wrap"><section class="letter-card" aria-label="Letters from Nidiyan"><div class="letter-meta"><p class="eyebrow">Letters from Nidiyan</p><span class="stamp" aria-hidden="true">n.</span></div>${body}<p class="signoff">See you between the lines,<br><span>Nidiyan</span></p></section><a class="back" href="https://nidiyan.com">Back to the blog</a></main>
 <footer class="wrap">Written with care. Read at your own pace.</footer></body></html>`
 });
 
 function confirmationEmail(confirm, unsubscribe) {
   return {
-    subject: 'Confirm your blog subscription',
-    plainText: `Confirm your subscription to new posts at nidiyan.com:\n${confirm}\n\nThis link expires in 24 hours. If you did not request this, ignore this email.\nCancel this request: ${unsubscribe}`,
-    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Confirm your blog subscription</title></head>
+    subject: 'A place in your inbox?',
+    plainText: `Letters from Nidiyan\n\nOne small hello.\n\nYou asked to hear when I write something new. I'd love that.\nOpen the page below, then choose "Yes, keep me posted" to confirm you'd like new blog posts by email:\n${confirm}\n\nThis link expires in 24 hours. If you didn't request this, ignore this email. You won't be added unless you confirm.\n\nSee you between the lines,\nNidiyan\n\nCancel this request or stop emails: ${unsubscribe}`,
+    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A place in your inbox?</title></head>
 <body style="margin:0;padding:0;background-color:#f7efe1;color:#38291f;">
+<div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">One small hello. Confirm you'd like new posts from Nidiyan.</div>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f7efe1;"><tr><td align="center" style="padding:32px 16px;">
 <table role="presentation" width="560" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:560px;">
 <tr><td style="padding:0 0 24px;font:bold 28px Georgia,serif;letter-spacing:-1px;"><a href="https://nidiyan.com" style="color:#38291f;text-decoration:none;">nidiyan<span style="color:#98402d;">.</span></a></td></tr>
-<tr><td style="padding:32px 24px;background-color:#fffaf1;border:1px solid #d8c8b3;border-radius:12px;">
-<p style="margin:0 0 16px;color:#756457;font:600 11px/1.6 Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;">One small step</p>
-<h1 style="margin:0 0 20px;color:#38291f;font:normal 36px/1.15 Georgia,serif;letter-spacing:-1px;">A little more reading.<br>A little less scrolling.</h1>
-<p style="margin:0 0 24px;color:#38291f;font:16px/1.7 Arial,sans-serif;">Confirm your subscription to new posts from Nidiyan's blog. The link opens a page where you can confirm your choice.</p>
-<table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="#98402d" style="border-radius:6px;"><a href="${escape(confirm)}" style="display:inline-block;padding:14px 24px;border:1px solid #98402d;border-radius:6px;color:#fffaf1;font:bold 16px/1.4 Arial,sans-serif;text-decoration:none;">Confirm subscription</a></td></tr></table>
-<p style="margin:24px 0 0;color:#756457;font:14px/1.7 Arial,sans-serif;">This link expires in 24 hours. If you didn't request this, you can safely ignore this email.</p>
+<tr><td style="padding:32px 24px;background-color:#fffaf1;border:1px solid #d8c8b3;border-top:4px solid #98402d;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:32px;"><tr><td style="color:#756457;font:600 10px/1.6 Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;">Letters from Nidiyan</td><td width="44" height="52" align="center" style="border:1px dashed #98402d;color:#98402d;font:italic 28px Georgia,serif;">n.</td></tr></table>
+<h1 style="margin:0 0 24px;color:#38291f;font:normal 40px/1.12 Georgia,serif;letter-spacing:-1px;">One small hello.</h1>
+<p style="margin:0 0 16px;color:#38291f;font:18px/1.7 Georgia,serif;">You asked to hear when I write something new. I'd love that.</p>
+<p style="margin:0 0 24px;color:#756457;font:16px/1.7 Arial,sans-serif;">Open the page below, then choose &ldquo;Yes, keep me posted&rdquo; to confirm you'd like new blog posts by email.</p>
+<table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="#98402d"><a href="${escape(confirm)}" style="display:inline-block;padding:14px 24px;border:1px solid #98402d;color:#fffaf1;font:bold 16px/1.4 Arial,sans-serif;text-decoration:none;">Confirm my email</a></td></tr></table>
+<p style="margin:24px 0 0;color:#756457;font:13px/1.7 Arial,sans-serif;">This link expires in 24 hours. If you didn't request this, ignore this email. You won't be added unless you confirm.</p>
 <p style="margin:20px 0 0;color:#756457;font:14px/1.7 Arial,sans-serif;">Button not working? <a href="${escape(confirm)}" style="color:#98402d;text-decoration:underline;">Open the confirmation page</a>.</p>
+<p style="margin:32px 0 0;padding-top:24px;border-top:1px dashed #d8c8b3;color:#756457;font:13px/1.7 Arial,sans-serif;">See you between the lines,<br><span style="color:#38291f;font:italic 24px/1.7 Georgia,serif;">Nidiyan</span></p>
 </td></tr>
-<tr><td style="padding:24px 0;color:#756457;font:13px/1.7 Arial,sans-serif;">Changed your mind? <a href="${escape(unsubscribe)}" style="color:#98402d;text-decoration:underline;">Cancel this request or unsubscribe</a>.<br>Written with care. Read at your own pace.</td></tr>
+<tr><td style="padding:24px 0;color:#756457;font:13px/1.7 Arial,sans-serif;">Always your choice. <a href="${escape(unsubscribe)}" style="color:#98402d;text-decoration:underline;">Cancel this request or stop emails</a>.<br><a href="https://nidiyan.com" style="color:#756457;">Read the blog</a> at your own pace.</td></tr>
 </table></td></tr></table></body></html>`
   };
 }

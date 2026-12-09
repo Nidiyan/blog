@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { confirmationEmail } = require('../src/presentation');
+const { page, confirmationEmail } = require('../src/presentation');
 
 test('email preserves plain-text links and escapes attribute values in HTML', () => {
   const confirm = 'https://example.com/api/confirm?id=123&token="><img src=x>';
@@ -11,4 +11,28 @@ test('email preserves plain-text links and escapes attribute values in HTML', ()
   assert.ok(content.html.includes('href="https://example.com/api/confirm?id=123&amp;token=&quot;&gt;&lt;img src=x&gt;"'));
   assert.ok(content.html.includes('href="https://example.com/api/unsubscribe?id=123&amp;token=abc"'));
   assert.doesNotMatch(content.html, /<img|<script|<form/);
+});
+
+test('email explains the confirmation step and cancellation in both formats without subscription language', () => {
+  const content = confirmationEmail('https://example.com/confirm', 'https://example.com/leave');
+  for (const body of [content.plainText, content.html.replace(/<[^>]*>/g, '')]) {
+    assert.match(body, /Yes, keep me posted/);
+    assert.match(body, /24 hours/);
+    assert.match(body, /won't be added unless you confirm/);
+    assert.match(body, /Cancel this request or stop emails/);
+    assert.doesNotMatch(body, /subscri(?:be|ption)/i);
+  }
+  assert.doesNotMatch(content.subject, /subscri(?:be|ption)/i);
+});
+
+test('letter pages preserve private token-page protections and accessible structure', () => {
+  const response = page('<h1>A letter</h1><p>Hello.</p>');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers['Cache-Control'], 'no-store');
+  assert.equal(response.headers['Referrer-Policy'], 'no-referrer');
+  assert.match(response.headers['Content-Security-Policy'], /form-action 'self'/);
+  assert.match(response.body, /href="#main"/);
+  assert.match(response.body, /<main id="main"/);
+  assert.match(response.body, /<title>Letters - Nidiyan<\/title>/);
+  assert.equal(page('<h1>Try again</h1>', 400).status, 400);
 });
