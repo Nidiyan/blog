@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Tilted smiley</title>
+  <circle cx="32" cy="32" r="31" fill="#f7efe1"/>
+  <g transform="rotate(-23 32 32)" fill="none" stroke="#38291f" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M9 19C13 10 22 5 31 5C38 5 44 7 49 12M54 18C58 25 59 34 56 41M52 48C46 56 37 60 27 58C15 56 7 48 5 37M5 30C5 28 6 25 6 24" stroke-width="4"/>
+    <path d="M23 20L24 32M39 19L40 30" stroke-width="5"/>
+    <path d="M17 40C20 48 26 51 33 51C40 51 46 47 48 39M15 42L19 39M46 38L50 40" stroke-width="4"/>
+  </g>
+</svg>

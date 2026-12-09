@@ -55,6 +55,7 @@ for (const page of pages) {
     assert.match(html, /<main id="main"/);
     assert.match(html, /<nav aria-label="Main navigation">/);
     assert.match(html, /href="\/styles.css"/);
+    assert.match(html, /<head>[\s\S]*<link rel="icon" type="image\/svg\+xml" sizes="any" href="\/favicon\.svg">[\s\S]*<\/head>/);
   });
 
   test(`${page} only links to existing local files and anchors`, () => {

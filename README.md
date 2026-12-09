@@ -11,6 +11,9 @@ introduction pairs the original autumn-leaves photo with the title on desktop
 and uses centered typography without the image on mobile. Subtle entrance
 animations respect the visitor's reduced-motion preference.
 
+Every page links to `public/favicon.svg`, a tilted, stencil-style smiley in the
+site's brown and cream palette. Include the same icon link when adding pages.
+
 ## Preview and test
 
 From the repository root, serve the site with Python 3:
