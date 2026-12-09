@@ -83,6 +83,15 @@ test('signup is hosted on the blog and disabled until configured', () => {
   assert.doesNotMatch(config, /SECRET|CONNECTION_STRING/);
 });
 
+test('signup entry points use non-commercial language for visible text', () => {
+  for (const page of ['subscribe.html', 'index.html', 'about.html']) {
+    const html = readFileSync(path.join(publicDir, page), 'utf8');
+    const visibleText = html.replace(/<[^>]*>/g, '');
+    assert.doesNotMatch(visibleText, /subscri(?:be|ption)/i);
+    assert.match(html, /<button[^>]+type="submit"[^>]*>Keep me posted/);
+  }
+});
+
 test('signup runs hidden bot protection only on submit and sends only after verification', async () => {
   const button = { disabled: true };
   const email = { disabled: true };

@@ -13,6 +13,10 @@ animations respect the visitor's reduced-motion preference.
 
 Every page links to `public/favicon.svg`, a tilted, stencil-style smiley in the
 site's brown and cream palette. Include the same icon link when adding pages.
+The letter stamps reuse this smiley on a soft yellow circle. `public/smiley.png`
+is a 128px raster badge for email clients that do not support SVG or rounded
+backgrounds; update it and the inline SVG in
+`infra/email/app/src/presentation.js` if the favicon changes.
 
 ## Preview and test
 
@@ -59,6 +63,14 @@ and unsubscribe.
 Setup is manual and signup defaults to disabled; merging does not deploy email
 resources. Post announcements and delivery monitoring are follow-up work.
 The subscription backend remains on Azure, independent of website hosting.
+
+Reader-facing signup uses **Letters from Nidiyan**, with "Keep me posted" and
+"Stop emails" actions rather than subscription language. The signup,
+confirmation, and leave-list pages share a warm stationery design with the
+confirmation email (HTML and plain text). Existing URLs and the explicit
+confirmation/cancellation steps are unchanged. Backend page copy lives in
+`infra/email/app/src/index.js`; shared page and email templates live in
+`infra/email/app/src/presentation.js`. Both require a separate backend deployment.
 
 See the [email architecture and cost design](arch-designs/email/README.md) for
 the current flow, planned announcements, cost estimates, and operational tradeoffs.

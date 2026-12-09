@@ -52,13 +52,13 @@
       if (!response.ok) {
         status.textContent = response.status === 429
           ? 'Signup is temporarily busy. Please try again tomorrow.'
-          : 'Unable to subscribe right now. Please try again later.';
+          : 'Unable to sign up right now. Please try again later.';
       } else {
         status.textContent = 'If confirmation is needed, an email will arrive shortly. Check your spam folder too.';
         form.reset();
       }
     } catch {
-      status.textContent = 'Could not reach the subscription service. Please try again later.';
+      status.textContent = 'Could not send your request. Please try again later.';
     } finally {
       submitting = false;
       window.turnstile.reset(widget);

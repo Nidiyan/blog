@@ -14,7 +14,7 @@ For the implemented flow, planned announcements, and cost model, see the
 | `setup.sh` | Resource creation, verification, deployment, code-only redeployment, enable/pause. |
 | `config.example.sh` | Non-secret deployment settings to copy and fill in outside the checkout. |
 | `app/` | Function source, pinned dependency lockfile, runtime configuration, and tests. |
-| `app/src/presentation.js` | Styled confirmation email (HTML and plain text) and confirmation/unsubscribe/result pages. Uses inline email styling and no remote images or tracking. |
+| `app/src/presentation.js` | Styled confirmation email (HTML and plain text) and confirmation/unsubscribe/result pages. Uses inline email styling and a shared smiley image hosted on the blog, with no tracking identifiers. |
 | `../../public/` | Website signup forms and generated public endpoint/site-key configuration. |
 | [RUNBOOK.md](RUNBOOK.md) | Plain-language service flow, safe checks, controlled tests, pause/reopen, and symptom-based triage. |
 | [RECOVERY.md](RECOVERY.md) | Incident triage, code rollback, rebuilding resources, and data-loss limitations. |

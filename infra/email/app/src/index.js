@@ -4,7 +4,7 @@ const { EmailClient } = require('@azure/communication-email');
 const { randomBytes } = require('node:crypto');
 const { hash, validToken, normalizeEmail } = require('./security');
 const { page, confirmationEmail } = require('./presentation');
-const generic = () => page('<p>If confirmation is needed, an email will arrive shortly. Check your spam folder too.</p>');
+const generic = () => page('<h1>Check your inbox.</h1><p class="copy">If confirmation is needed, an email will arrive shortly. Check your spam folder too.</p>');
 const table = () => TableClient.fromConnectionString(process.env.AzureWebJobsStorage, 'Subscribers');
 
 async function find(client, id) {
@@ -41,17 +41,17 @@ async function handler(request, context) {
     const action = request.params.action;
     if (action === 'subscribe') return await subscribe(request);
     if (action === 'confirm' || action === 'unsubscribe') return await changeStatus(request, action);
-    return page('<p>Not found.</p>', 404);
+    return page('<h1>Nothing here just yet.</h1><p class="copy">This page could not be found. You can head back to the blog below.</p>', 404);
   } catch (error) {
     // Do not log request URLs, email addresses, tokens, or SDK error bodies.
     context.error('Subscription request failed', { code: error.code || error.name, status: error.statusCode });
-    return page('<p>Unable to process this request. Please try again later.</p>', 503);
+    return page('<h1>Something went wrong.</h1><p class="copy">Unable to process this request. Please try again later.</p>', 503);
   }
 }
 
 async function subscribe(request) {
   if (!process.env.TURNSTILE_SECRET_KEY || process.env.SIGNUP_ENABLED !== 'true') {
-    return page('<p>Subscriptions are not open yet.</p>', 503);
+    return page('<h1>Letters are on hold.</h1><p class="copy">Email signup isn\'t open yet. There is still plenty to read on the blog.</p>', 503);
   }
   if (request.method === 'GET') {
     return { status: 303, headers: { Location: 'https://nidiyan.com/subscribe.html', 'Cache-Control': 'no-store' } };
@@ -108,16 +108,18 @@ async function subscribe(request) {
 async function changeStatus(request, action) {
   const id = request.query.get('id');
   const token = request.query.get('token');
-  if (!id || !/^[a-f0-9]{64}$/.test(id)) return page('<p>Invalid link.</p>', 400);
+  if (!id || !/^[a-f0-9]{64}$/.test(id)) return page('<h1>This link looks incomplete.</h1><p class="copy">Invalid link. Try opening the full link from your email again.</p>', 400);
   const client = table();
   const entity = await find(client, id);
   const confirming = action === 'confirm';
   if (!entity || !validToken(confirming ? entity.confirmationHash : entity.unsubscribeHash, token)
     || (confirming && (entity.status !== 'pending' || entity.expiresAt < Date.now()))) {
-    return page('<p>This link is invalid or expired.</p>', 400);
+    return page('<h1>This link has had its day.</h1><p class="copy">This link is invalid or expired. To join, <a href="https://nidiyan.com/subscribe.html">request a fresh email</a>. To stop emails, use the link in your latest email.</p>', 400);
   }
   if (request.method === 'GET') {
-    return page(`<h1>${confirming ? "I can't wait for you to read what I write" : 'I already miss you'}</h1><form method="post"><button>${confirming ? 'Confirm subscription' : 'Unsubscribe'}</button></form>`);
+    return page(confirming
+      ? '<h1>Room for one more letter?</h1><p class="copy">One last step, just to be sure it\'s you. Say yes below and I\'ll send new blog posts your way. Free to read, and you can leave any time.</p><form method="post"><button type="submit">Yes, keep me posted</button></form>'
+      : '<h1>A little less in your inbox.</h1><p class="copy">No hard feelings. Choose below to stop new-post emails or cancel your signup request. The blog will always be here to read.</p><form method="post"><button type="submit">Stop emails</button></form>');
   }
   await client.updateEntity({
     partitionKey: 'subscriber', rowKey: id,
@@ -125,7 +127,9 @@ async function changeStatus(request, action) {
     confirmationHash: '',
     ...(confirming ? { confirmedAt: Date.now() } : { unsubscribedAt: Date.now() })
   }, 'Merge', { etag: entity.etag });
-  return page(`<p>${confirming ? 'Your subscription is confirmed.' : 'You are unsubscribed.'}</p>`);
+  return page(confirming
+    ? '<h1>You\'re on the list.</h1><p class="copy">Your email is confirmed. I\'ll send a note when there\'s a new post to read. Thanks for making room for my words.</p><p><a href="https://nidiyan.com/posts.html">Find something to read</a></p>'
+    : '<h1>No more emails.</h1><p class="copy">You\'re off the list, and any pending signup is cancelled. Thanks for spending a little time here.</p><p><a href="https://nidiyan.com/subscribe.html">You\'re welcome back any time</a></p>');
 }
 
 app.http('subscriptions', {

@@ -125,26 +125,36 @@ h3 { font-size: 1.9rem; letter-spacing: -0.03em; }
 .subscription-form button { justify-self: start; font: inherit; cursor: pointer; }
 .subscription-form :disabled { opacity: 0.6; cursor: not-allowed; }
 .subscription-form :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
-.subscription-page { max-width: 720px; }
-.subscription-page h1 { max-width: 640px; font-size: clamp(3rem, 7vw, 4.75rem); }
+.subscription-page { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(2rem, 6vw, 5rem); }
+.subscription-page h1 { font-size: clamp(3.2rem, 6vw, 5.25rem); }
+.letters-intro .lede { max-width: 26rem; }
+.letters-aside { margin: 2rem 0; color: var(--muted); font: italic 1.15rem/1.7 Georgia, serif; }
 .subscription-panel {
-  padding: clamp(1.5rem, 5vw, 2.5rem);
+  min-width: 0;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
   border: 1px solid var(--line);
-  border-radius: 1rem;
+  border-top: 4px solid var(--accent-dark);
+  border-radius: 2px;
   background: var(--surface);
-  box-shadow: 0 12px 32px #38291f08;
+  box-shadow: 7px 7px 0 var(--paper), 8px 8px 0 var(--line);
 }
-.subscription-panel-title { margin: 0 0 0.75rem; font: 1.7rem/1.2 Georgia, serif; letter-spacing: -0.03em; }
+.letter-meta { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 2rem; color: var(--muted); font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.letter-stamp { display: grid; place-items: center; flex-shrink: 0; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--cream); }
+.letter-stamp img { width: 40px; height: 40px; }
+.subscription-panel h2 { margin: 0 0 1rem; font-size: 2.1rem; }
 .subscription-panel-copy { margin: 0; color: var(--muted); font-size: 0.95rem; }
 .subscription-panel .subscription-form { max-width: none; margin: 1.75rem 0 0; gap: 0.6rem; }
 .subscription-panel label { font-size: 0.85rem; font-weight: 600; }
-.subscription-panel input { padding: 0.85rem 1rem; border: 1px solid var(--line); border-radius: 0.5rem; }
-.subscription-panel .button { width: 100%; justify-content: center; border: 1px solid var(--accent-dark); border-radius: 0.5rem; }
+.subscription-panel input { padding: 0.85rem 1rem; border: 1px solid var(--muted); border-radius: 2px; }
+.subscription-panel .button { width: 100%; justify-content: space-between; gap: 0.5rem; border: 1px solid var(--accent-dark); border-radius: 2px; }
 .subscription-panel .button:hover:not(:disabled) { transform: none; box-shadow: none; background: #7f3425; }
+.subscription-panel .button:disabled:hover { transform: none; box-shadow: none; background: var(--accent-dark); }
 .subscription-panel #bot-check:empty { display: none; }
 .subscription-panel [role="status"] { margin: 1rem 0 0; font-size: 0.9rem; }
 .subscription-panel [role="status"]:empty { display: none; }
-.subscription-note { margin: 1.25rem 0 0; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.8rem; }
+.subscription-note { margin: 1rem 0 0; color: var(--muted); font-size: 0.8rem; }
+.letter-signoff { margin: 2rem 0 0; padding-top: 1.5rem; border-top: 1px dashed var(--line); color: var(--muted); font-size: 0.85rem; }
+.letter-signoff span { display: inline-block; margin-top: 0.35rem; color: var(--ink); font: italic 1.5rem Georgia, serif; }
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -178,7 +188,7 @@ h3 { font-size: 1.9rem; letter-spacing: -0.03em; }
 }
 .subscription-inline label, .subscription-inline #bot-check { grid-column: 1 / -1; }
 .subscription-inline #bot-check:empty { display: none; }
-.subscription-inline input, .subscription-inline .button { padding: 0.5rem 0.75rem; font-size: 0.85rem; }
+.subscription-inline input, .subscription-inline .button { min-height: 44px; padding: 0.5rem 0.75rem; font-size: 0.85rem; }
 .subscription-inline .button { gap: 0; border-radius: 0.5rem; }
 .subscription-inline .button:hover { transform: none; box-shadow: none; }
 .subscription-inline [role="status"] { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.75rem; }
@@ -276,9 +286,15 @@ article.prose { margin-inline: auto; }
 }
 
 @media (max-width: 760px) {
+  .subscription-page { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; max-width: 580px; }
   .connect { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .home-highlights { grid-template-columns: minmax(0, 1fr); }
   .post-card { padding: 1.5rem; }
+}
+
+@media (max-width: 900px) {
+  .subscription-inline .subscription-form { grid-template-columns: minmax(0, 1fr); }
+  .subscription-inline .button { width: 100%; justify-content: center; }
 }
 
 @media (max-width: 540px) {
