@@ -76,7 +76,14 @@ test('subscription copy is concise and the homepage invites signup before the no
   const home = readFileSync(path.join(publicDir, 'index.html'), 'utf8');
   const callout = home.indexOf('<section class="subscription-callout"');
   assert.ok(callout >= 0 && callout < home.indexOf('<section class="latest"'));
-  assert.match(home.slice(callout, home.indexOf('<section class="latest"')), /href="\/subscribe.html"/);
+  const section = home.slice(callout, home.indexOf('<section class="latest"'));
+  assert.match(section, /<form id="subscription-form"/);
+  assert.match(section, /name="email" type="email"/);
+  assert.match(section, /type="submit"/);
+  assert.match(section, /id="bot-check"/);
+  assert.match(section, /id="subscription-status" role="status"/);
+  assert.doesNotMatch(section, /href="\/subscribe.html"/);
+  assert.match(home, /src="\/subscribe.js" defer/);
 });
 
 test('About offers social links in the requested order and other pages remain script-free', () => {
@@ -92,7 +99,7 @@ test('About offers social links in the requested order and other pages remain sc
       { href: 'mailto:nidiyanblog@gmail.com', label: 'Email' }
     ]
   );
-  for (const page of pages.filter(page => page !== 'subscribe.html')) {
+  for (const page of pages.filter(page => !['subscribe.html', 'index.html'].includes(page))) {
     const content = readFileSync(path.join(publicDir, page), 'utf8');
     assert.doesNotMatch(content, /<form/i);
     assert.doesNotMatch(content, /<script(?! type="application\/ld\+json")/i);

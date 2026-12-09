@@ -26,6 +26,8 @@
       }
     </script>
     <link rel="stylesheet" href="/styles.css">
+    <script src="/subscription-config.js" defer></script>
+    <script src="/subscribe.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -53,7 +55,16 @@
           <h2 id="subscribe-heading">A note when I post<span class="accent">.</span></h2>
           <p>Get new posts straight to your inbox.</p>
         </div>
-        <a class="button" href="/subscribe.html">Subscribe <span aria-hidden="true">→</span></a>
+        <div class="subscription-inline">
+          <form id="subscription-form" class="subscription-form">
+            <label for="subscription-email">Email address</label>
+            <input id="subscription-email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required disabled>
+            <button class="button" type="submit" disabled>Subscribe</button>
+            <div id="bot-check"></div>
+          </form>
+          <p id="subscription-status" role="status" aria-live="polite">Subscriptions are not open yet.</p>
+          <noscript><p>JavaScript is required to subscribe.</p></noscript>
+        </div>
       </section>
       <section class="latest" aria-labelledby="latest">
         <div class="section-heading">

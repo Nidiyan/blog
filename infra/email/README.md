@@ -58,8 +58,10 @@ az functionapp config appsettings set \
   --settings SIGNUP_ENABLED=true --output none
 ```
 
-Visit `https://nidiyan.com/subscribe.html`. The signup form is hosted on the
-blog, not on Azure Functions. The Function permits cross-origin requests from
+Use the inline signup form on `https://nidiyan.com/`, before "From the notebook",
+or visit `https://nidiyan.com/subscribe.html`. Both forms use the same signup
+script and configuration without redirecting users on submission.
+The Function permits cross-origin requests from
 `https://nidiyan.com` and validates the Turnstile hostname server-side.
 Users enter
 their address and confirm it using an emailed link. Confirmation requires a
