@@ -27,8 +27,8 @@ test('homepage introduction supports a desktop image and naturally wrapping titl
   assert.match(hero, /<h1 id="intro"><span class="hero-name">nids<\/span> <em>writing<\/em>/);
   assert.match(hero, /href="\/posts.html"/);
   assert.match(hero, /<figure class="hero-photo">/);
-  assert.match(hero, /src="\/images\/notebook.svg"/);
-  assert.match(hero, /alt="An open notebook and pencil[^"]+"/);
+  assert.match(hero, /src="https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/Autumn_leaves_in_Bird_Park%2C_Mount_Lebanon\.jpg"/);
+  assert.match(hero, /alt="Autumn leaves in a forest"/);
   assert.match(hero, /loading="lazy"/);
   assert.doesNotMatch(hero, /<br/);
 });
