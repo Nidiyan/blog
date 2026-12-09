@@ -69,6 +69,16 @@ test('signup is hosted on the blog and disabled until configured', () => {
   assert.doesNotMatch(config, /SECRET|CONNECTION_STRING/);
 });
 
+test('subscription copy is concise and the homepage invites signup before the notebook', () => {
+  const signup = readFileSync(path.join(publicDir, 'subscribe.html'), 'utf8');
+  assert.match(signup, /Get new posts straight to your inbox/);
+  assert.doesNotMatch(signup, /stored privately in Azure|Cloudflare Turnstile helps/);
+  const home = readFileSync(path.join(publicDir, 'index.html'), 'utf8');
+  const callout = home.indexOf('<section class="subscription-callout"');
+  assert.ok(callout >= 0 && callout < home.indexOf('<section class="latest"'));
+  assert.match(home.slice(callout, home.indexOf('<section class="latest"')), /href="\/subscribe.html"/);
+});
+
 test('About offers social links in the requested order and other pages remain script-free', () => {
   const html = readFileSync(path.join(publicDir, 'about.html'), 'utf8');
   const links = [...html.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)/g)]
