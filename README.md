@@ -2,8 +2,8 @@
 
 A dependency-free personal blog with Home, Posts, About, and a custom 404 page.
 The complete site lives in `public/`: plain HTML and CSS with no build step or
-external fonts. The optional subscription form uses JavaScript, Cloudflare
-Turnstile, and an Azure Functions backend.
+external fonts. The optional subscription form uses JavaScript and a Kit-hosted form on this
+experimental branch.
 
 The shared editorial styling uses a warm paper palette, plum accents, responsive
 post cards, and latest-post and subscription cards on the home page. The home
@@ -51,14 +51,19 @@ Pages' GitHub integration automatically deploys `public/` when changes reach
 Configure the Pages project with framework preset None, build command `exit 0`,
 and build output directory `public`.
 
-## Email subscriptions
+## Email subscriptions: Kit experiment
 
-The [Azure email setup guide](infra/email/README.md) includes a two-stage setup
-script and an on-site signup form backed by a Function with email confirmation
-and unsubscribe.
-Setup is manual and signup defaults to disabled; merging does not deploy email
-resources. Post announcements and delivery monitoring are follow-up work.
-The subscription backend remains on Azure, independent of website hosting.
+This branch replaces the website's Azure signup integration with Kit's native
+form embed. It stays disabled until the public embed settings are supplied.
+See the [Kit preview setup guide](infra/kit/README.md) for account setup,
+Cloudflare Pages preview testing, customization limitations, and rollback.
 
-See the [email architecture and cost design](arch-designs/email/README.md) for
-the current flow, planned announcements, cost estimates, and operational tradeoffs.
+No API secrets or new backend are needed. Kit handles signup, confirmation,
+unsubscribe, and newsletter delivery. The website remains on Cloudflare Pages.
+Newsletter announcements are sent from Kit, not automatically on blog deployment.
+
+Existing Azure resources are unchanged and are not deleted or paused by this
+branch. The [Azure setup guide](infra/email/README.md) and
+[architecture design](arch-designs/email/README.md) describe the previous
+integration; do not run `setup.sh config` or `deploy` for the Kit experiment,
+because they overwrite the public subscription configuration.

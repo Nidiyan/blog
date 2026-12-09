@@ -2,67 +2,38 @@
   const config = window.blogSubscription;
   const form = document.getElementById('subscription-form');
   const status = document.getElementById('subscription-status');
-  const button = form.querySelector('button');
-  const email = form.querySelector('input');
-  if (!config?.endpoint || !config.turnstileSiteKey) return;
+  if (!form || !status) return;
+  if (!config?.kitFormUid && !config?.kitFormScriptUrl) return;
+
+  let url;
+  try {
+    url = new URL(config.kitFormScriptUrl);
+  } catch {
+    status.textContent = 'Signup configuration is invalid. Please try again later.';
+    return;
+  }
+  const allowedHosts = ['kit.com', 'convertkit.com', 'ck.page', 'kit.page'];
+  if (url.protocol !== 'https:' || url.username || url.password || url.port
+    || url.search || url.hash || !url.pathname.endsWith('/index.js')
+    || !allowedHosts.some(host => url.hostname === host || url.hostname.endsWith(`.${host}`))
+    || typeof config.kitFormUid !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(config.kitFormUid)) {
+    status.textContent = 'Signup configuration is invalid. Please try again later.';
+    return;
+  }
+
+  const container = document.createElement('div');
+  container.className = 'kit-signup';
   const script = document.createElement('script');
-  script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-  script.onerror = () => { status.textContent = 'Bot protection could not load. Please reload to try again.'; };
-  let widget;
-  let submitting = false;
-  const verificationFailed = message => {
-    submitting = false;
-    button.disabled = false;
-    status.textContent = message;
-  };
+  script.async = true;
+  script.dataset.uid = config.kitFormUid;
+  script.src = url.href;
   script.onload = () => {
-    widget = window.turnstile.render('#bot-check', {
-      sitekey: config.turnstileSiteKey,
-      execution: 'execute',
-      appearance: 'execute',
-      callback: token => { if (submitting) sendSubscription(token); },
-      'expired-callback': () => verificationFailed('Bot check expired. Please submit again.'),
-      'timeout-callback': () => verificationFailed('Bot check timed out. Please submit again.'),
-      'error-callback': () => verificationFailed('Bot check failed. Please try again or reload.')
-    });
-    email.disabled = false;
-    button.disabled = false;
     status.textContent = '';
   };
-  document.head.appendChild(script);
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    if (submitting || widget === undefined) return;
-    submitting = true;
-    button.disabled = true;
-    status.textContent = 'Checking bot protection...';
-    window.turnstile.reset(widget);
-    window.turnstile.execute(widget);
-  });
-  async function sendSubscription(token) {
-    status.textContent = 'Submitting...';
-    try {
-      const body = new URLSearchParams(new FormData(form));
-      body.set('cf-turnstile-response', token);
-      const response = await fetch(config.endpoint, {
-        method: 'POST',
-        body,
-        signal: AbortSignal.timeout(30000)
-      });
-      if (!response.ok) {
-        status.textContent = response.status === 429
-          ? 'Signup is temporarily busy. Please try again tomorrow.'
-          : 'Unable to subscribe right now. Please try again later.';
-      } else {
-        status.textContent = 'If confirmation is needed, an email will arrive shortly. Check your spam folder too.';
-        form.reset();
-      }
-    } catch {
-      status.textContent = 'Could not reach the subscription service. Please try again later.';
-    } finally {
-      submitting = false;
-      window.turnstile.reset(widget);
-      button.disabled = false;
-    }
-  }
+  script.onerror = () => {
+    status.textContent = 'The signup form could not load. Please reload to try again.';
+  };
+  status.textContent = 'Loading signup form...';
+  form.replaceWith(container);
+  container.appendChild(script);
 })();

@@ -83,60 +83,71 @@ test('signup is hosted on the blog and disabled until configured', () => {
   assert.doesNotMatch(config, /SECRET|CONNECTION_STRING/);
 });
 
-test('signup runs hidden bot protection only on submit and sends only after verification', async () => {
-  const button = { disabled: true };
-  const email = { disabled: true };
-  const status = { textContent: '' };
-  let submit, script, options, executions = 0;
-  const requests = [];
-  const form = {
-    querySelector: selector => selector === 'button' ? button : email,
-    addEventListener: (_, callback) => { submit = callback; },
-    reset() {}
-  };
+function loadSignup(config) {
+  const status = { textContent: 'Subscriptions are not open yet.' };
+  let replacement;
+  const form = { replaceWith(element) { replacement = element; } };
   runInNewContext(readFileSync(path.join(publicDir, 'subscribe.js'), 'utf8'), {
-    window: {
-      blogSubscription: { endpoint: 'https://example.com/api/subscribe', turnstileSiteKey: 'public-key' },
-      turnstile: {
-        render: (_, settings) => { options = settings; return 0; },
-        execute: () => { executions++; },
-        reset() {}
-      }
-    },
+    window: { blogSubscription: config },
     document: {
       getElementById: id => id === 'subscription-form' ? form : status,
-      createElement: () => ({}),
-      head: { appendChild: element => { script = element; } }
+      createElement: () => ({
+        dataset: {},
+        children: [],
+        appendChild(element) { this.children.push(element); }
+      })
     },
-    FormData: class { *[Symbol.iterator]() { yield ['email', 'reader@example.com']; } },
-    URLSearchParams,
-    AbortSignal,
-    fetch: async (_, request) => { requests.push(request); return { ok: true }; }
+    URL
   });
+  return { status, replacement };
+}
+
+test('signup stays disabled without Kit configuration and never falls back to Azure', () => {
+  for (const config of [undefined, {}, { kitFormUid: '', kitFormScriptUrl: '' },
+    { endpoint: 'https://test.azurewebsites.net/api/subscribe', turnstileSiteKey: 'old-key' }]) {
+    const { status, replacement } = loadSignup(config);
+    assert.equal(replacement, undefined);
+    assert.equal(status.textContent, 'Subscriptions are not open yet.');
+  }
+});
+
+test('signup mounts the official Kit embed and reports loading failure', () => {
+  const { status, replacement } = loadSignup({
+    kitFormUid: 'example123',
+    kitFormScriptUrl: 'https://example.kit.com/example123/index.js'
+  });
+  assert.equal(replacement.className, 'kit-signup');
+  assert.match(status.textContent, /Loading/);
+  const [script] = replacement.children;
+  assert.equal(script.async, true);
+  assert.equal(script.dataset.uid, 'example123');
+  assert.equal(script.src, 'https://example.kit.com/example123/index.js');
   script.onload();
-  assert.equal(email.disabled, false);
-  assert.equal(button.disabled, false);
-  assert.equal(options.appearance, 'execute');
-  assert.equal(options.execution, 'execute');
-  assert.equal(executions, 0);
-  options.callback('unsolicited-token');
-  assert.equal(requests.length, 0);
-  const event = { preventDefault() {} };
-  submit(event);
-  submit(event);
-  assert.equal(executions, 1);
-  assert.equal(button.disabled, true);
-  assert.equal(requests.length, 0);
-  options['error-callback']();
-  assert.equal(button.disabled, false);
-  submit(event);
-  assert.equal(executions, 2);
-  options.callback('verified-token');
-  await new Promise(resolve => setImmediate(resolve));
-  assert.equal(requests.length, 1);
-  assert.equal(requests[0].body.get('cf-turnstile-response'), 'verified-token');
-  assert.equal(button.disabled, false);
-  assert.match(status.textContent, /an email will arrive/);
+  assert.equal(status.textContent, '');
+  script.onerror();
+  assert.match(status.textContent, /could not load/);
+});
+
+test('signup rejects incomplete, non-provider, or unsafe script configuration', () => {
+  for (const kitFormScriptUrl of [
+    '', 'not a URL', 'http://example.kit.com/test/index.js',
+    'https://kit.com.attacker.example/test/index.js',
+    'https://example.kit.com@attacker.example/test/index.js',
+    'https://user:password@example.kit.com/test/index.js',
+    'https://example.kit.com:444/test/index.js',
+    'https://example.kit.com/test/index.js?key=secret',
+    'https://example.kit.com/test/index.js#fragment',
+    'https://example.kit.com/test'
+  ]) {
+    const { status, replacement } = loadSignup({ kitFormUid: 'test', kitFormScriptUrl });
+    assert.equal(replacement, undefined);
+    assert.match(status.textContent, /configuration is invalid/);
+  }
+  const { status, replacement } = loadSignup({
+    kitFormScriptUrl: 'https://example.kit.com/test/index.js'
+  });
+  assert.equal(replacement, undefined);
+  assert.match(status.textContent, /configuration is invalid/);
 });
 
 test('homepage offers post exploration, signup, and only the latest post', () => {
@@ -160,7 +171,6 @@ test('homepage offers post exploration, signup, and only the latest post', () =>
   assert.match(section, /<form id="subscription-form"/);
   assert.match(section, /name="email" type="email"/);
   assert.match(section, /type="submit"/);
-  assert.match(section, /id="bot-check"/);
   assert.match(section, /id="subscription-status" role="status"/);
   assert.doesNotMatch(section, /href="\/subscribe.html"/);
   assert.match(home, /src="\/subscribe.js" defer/);
@@ -173,7 +183,6 @@ test('home and About have compact inline signup forms with accessible labels', (
     assert.equal((html.match(/<form id="subscription-form"/g) || []).length, 1);
     assert.match(html, /<label class="visually-hidden" for="subscription-email">Email address<\/label>/);
     assert.match(html, /id="subscription-email" name="email" type="email"/);
-    assert.match(html, /id="bot-check"/);
     assert.match(html, /id="subscription-status" role="status"/);
     assert.match(html, /src="\/subscription-config.js" defer/);
     assert.match(html, /src="\/subscribe.js" defer/);

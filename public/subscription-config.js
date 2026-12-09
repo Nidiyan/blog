@@ -1,5 +1,6 @@
-// Public configuration; regenerate with setup.sh config. Never put secrets here.
+// Kit experiment: copy these public values from the form's JavaScript embed.
+// Never put API keys or secrets here. See infra/kit/README.md.
 window.blogSubscription = Object.freeze({
-  "endpoint": "https://nidiyanemail-subscriptions.azurewebsites.net/api/subscribe",
-  "turnstileSiteKey": "0x4AAAAAAGnFawPuKYiGKq8D"
+  "kitFormUid": "",
+  "kitFormScriptUrl": ""
 });
