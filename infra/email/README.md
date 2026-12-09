@@ -58,7 +58,7 @@ az functionapp config appsettings set \
   --settings SIGNUP_ENABLED=true --output none
 ```
 
-Use the compact inline signup forms on `https://nidiyan.com/`, before "From the notebook",
+Use the compact inline signup forms on `https://nidiyan.com/`, below the introduction,
 or in About's "Say hello" section, or visit `https://nidiyan.com/subscribe.html`.
 All forms use the same signup
 script and configuration without redirecting users on submission.

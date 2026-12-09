@@ -69,14 +69,16 @@ test('signup is hosted on the blog and disabled until configured', () => {
   assert.doesNotMatch(config, /SECRET|CONNECTION_STRING/);
 });
 
-test('subscription copy is concise and the homepage invites signup before the notebook', () => {
+test('homepage offers post exploration followed by signup, without a post listing', () => {
   const signup = readFileSync(path.join(publicDir, 'subscribe.html'), 'utf8');
   assert.match(signup, /Get new posts straight to your inbox/);
   assert.doesNotMatch(signup, /stored privately in Azure|Cloudflare Turnstile helps/);
   const home = readFileSync(path.join(publicDir, 'index.html'), 'utf8');
   const callout = home.indexOf('<section class="subscription-callout"');
-  assert.ok(callout >= 0 && callout < home.indexOf('<section class="latest"'));
-  const section = home.slice(callout, home.indexOf('<section class="latest"'));
+  const explore = home.indexOf('<a class="button" href="/posts.html">Explore the posts');
+  assert.ok(explore >= 0 && callout > explore);
+  assert.doesNotMatch(home, /From the notebook|class="post-card|href="\/posts\//);
+  const section = home.slice(callout, home.indexOf('</main>'));
   assert.match(section, /<form id="subscription-form"/);
   assert.match(section, /name="email" type="email"/);
   assert.match(section, /type="submit"/);
