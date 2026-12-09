@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "${1:-}" == --input-type=module ]]; then
+  cat >/dev/null
+  printf 'readiness probe\n' >> "$AZ_TEST_LOG"
+  exit "${AZ_TEST_READINESS_EXIT:-0}"
+fi
+exec "$AZ_TEST_REAL_NODE" "$@"

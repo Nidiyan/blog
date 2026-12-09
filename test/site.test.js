@@ -21,6 +21,18 @@ test('the homepage has the public blog identity and structured SEO metadata', ()
   assert.match(html, /<script type="application\/ld\+json">/);
 });
 
+test('homepage introduction supports a desktop image and naturally wrapping title', () => {
+  const html = readFileSync(path.join(publicDir, 'index.html'), 'utf8');
+  const hero = html.match(/<section class="hero"[^>]*>([\s\S]*?)<\/section>/)[1];
+  assert.match(hero, /<h1 id="intro"><span class="hero-name">nids<\/span> <em>writing<\/em>/);
+  assert.match(hero, /href="\/posts.html"/);
+  assert.match(hero, /<figure class="hero-photo">/);
+  assert.match(hero, /src="https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/Autumn_leaves_in_Bird_Park%2C_Mount_Lebanon\.jpg"/);
+  assert.match(hero, /alt="Autumn leaves in a forest"/);
+  assert.match(hero, /loading="lazy"/);
+  assert.doesNotMatch(hero, /<br/);
+});
+
 test('the public site includes a crawlable sitemap and robots policy', () => {
   const sitemap = readFileSync(path.join(publicDir, 'sitemap.xml'), 'utf8');
   const robots = readFileSync(path.join(publicDir, 'robots.txt'), 'utf8');
@@ -59,7 +71,60 @@ for (const page of pages) {
   });
 }
 
-test('About offers social links in the requested order without collecting subscriptions', () => {
+test('signup is hosted on the blog and disabled until configured', () => {
+  const html = readFileSync(path.join(publicDir, 'subscribe.html'), 'utf8');
+  assert.match(html, /<form id="subscription-form"/);
+  assert.match(html, /type="email"[^>]+disabled/);
+  assert.match(html, /<button[^>]+disabled/);
+  assert.match(html, /role="status"/);
+  const config = readFileSync(path.join(publicDir, 'subscription-config.js'), 'utf8');
+  assert.doesNotMatch(config, /SECRET|CONNECTION_STRING/);
+});
+
+test('homepage offers post exploration, signup, and only the latest post', () => {
+  const signup = readFileSync(path.join(publicDir, 'subscribe.html'), 'utf8');
+  assert.match(signup, /Get new posts straight to your inbox/);
+  assert.doesNotMatch(signup, /stored privately in Azure|Cloudflare Turnstile helps/);
+  const home = readFileSync(path.join(publicDir, 'index.html'), 'utf8');
+  const callout = home.indexOf('<section class="subscription-callout"');
+  const explore = home.indexOf('<a class="button" href="/posts.html">Explore the posts');
+  assert.ok(explore >= 0 && callout > explore);
+  const highlights = home.indexOf('<div class="home-highlights">');
+  const latest = home.indexOf('<article class="post-card home-latest"');
+  assert.ok(highlights > explore && latest > highlights && callout > latest);
+  const cards = [...home.matchAll(/<article class="post-card[^"]*"[^>]*>([\s\S]*?)<\/article>/g)];
+  assert.equal(cards.length, 1);
+  const archive = readFileSync(path.join(publicDir, 'posts.html'), 'utf8');
+  const newest = archive.match(/<article class="post-card">([\s\S]*?)<\/article>/)[1];
+  assert.equal(cards[0][1].match(/<time[^>]*>[^<]+<\/time>/)[0], newest.match(/<time[^>]*>[^<]+<\/time>/)[0]);
+  assert.equal(cards[0][1].match(/<h2[^>]*>(.*?)<\/h2>/)[1], newest.match(/<h2>(.*?)<\/h2>/)[1]);
+  const section = home.slice(callout, home.indexOf('</main>'));
+  assert.match(section, /<form id="subscription-form"/);
+  assert.match(section, /name="email" type="email"/);
+  assert.match(section, /type="submit"/);
+  assert.match(section, /id="bot-check"/);
+  assert.match(section, /id="subscription-status" role="status"/);
+  assert.doesNotMatch(section, /href="\/subscribe.html"/);
+  assert.match(home, /src="\/subscribe.js" defer/);
+});
+
+test('home and About have compact inline signup forms with accessible labels', () => {
+  for (const page of ['index.html', 'about.html']) {
+    const html = readFileSync(path.join(publicDir, page), 'utf8');
+    assert.match(html, /New posts, by email\./);
+    assert.equal((html.match(/<form id="subscription-form"/g) || []).length, 1);
+    assert.match(html, /<label class="visually-hidden" for="subscription-email">Email address<\/label>/);
+    assert.match(html, /id="subscription-email" name="email" type="email"/);
+    assert.match(html, /id="bot-check"/);
+    assert.match(html, /id="subscription-status" role="status"/);
+    assert.match(html, /src="\/subscription-config.js" defer/);
+    assert.match(html, /src="\/subscribe.js" defer/);
+  }
+  const about = readFileSync(path.join(publicDir, 'about.html'), 'utf8');
+  assert.ok(about.indexOf('connect-subscription') > about.indexOf('class="social-links"'));
+});
+
+test('About offers social links in the requested order and other pages remain script-free', () => {
   const html = readFileSync(path.join(publicDir, 'about.html'), 'utf8');
   const links = [...html.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)/g)]
     .map(([, href, label]) => ({ href, label: label.trim() }));
@@ -72,7 +137,7 @@ test('About offers social links in the requested order without collecting subscr
       { href: 'mailto:nidiyanblog@gmail.com', label: 'Email' }
     ]
   );
-  for (const page of pages) {
+  for (const page of pages.filter(page => !['subscribe.html', 'index.html', 'about.html'].includes(page))) {
     const content = readFileSync(path.join(publicDir, page), 'utf8');
     assert.doesNotMatch(content, /<form/i);
     assert.doesNotMatch(content, /<script(?! type="application\/ld\+json")/i);

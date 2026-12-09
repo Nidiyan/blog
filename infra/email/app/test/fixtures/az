@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$*" >> "$AZ_TEST_LOG"
+case "$*" in
+  "account set "*) ;;
+  "provider show "*) printf '%s\n' "${AZ_TEST_PROVIDER_STATE:-Registered}" ;;
+  "extension add "*) ;;
+  "communication email domain show "*) printf '/subscriptions/test/resourceGroups/email/providers/Microsoft.Communication/emailServices/test/domains/example.com\n' ;;
+  "resource show "*) printf '%s\n' "$AZ_TEST_DNS_STATES" ;;
+  "communication email domain initiate-verification "*) ;;
+  "functionapp config appsettings set "*) ;;
+  "functionapp show "*)
+    if [[ "${AZ_TEST_MISSING_APP:-false}" == true ]]; then
+      echo "Function App not found" >&2
+      exit 3
+    fi
+    printf 'test.azurewebsites.net\n'
+    ;;
+  "functionapp deployment source config-zip "*) ;;
+  *) echo "Unexpected Azure command in test: $*" >&2; exit 1 ;;
+esac

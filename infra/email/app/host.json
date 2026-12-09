@@ -1,0 +1,15 @@
+{
+  "version": "2.0",
+  "logging": {
+    "logLevel": {
+      "default": "Warning",
+      "Function": "Information"
+    }
+  },
+  "extensions": {
+    "http": {
+      "maxOutstandingRequests": 20,
+      "maxConcurrentRequests": 5
+    }
+  }
+}

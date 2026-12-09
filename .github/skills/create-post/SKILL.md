@@ -69,9 +69,10 @@ Treat the supplied content as the source of truth, not as a draft to improve.
 4. Add a matching card to `public/posts.html` in newest-first date order,
    preserving existing cards. Use `<h2>` for its linked title and the current
    root-relative URL convention.
-5. Keep the single "Latest writing" card in `public/index.html` pointing to the
-   newest post, using `<h3>` for its title. Do not replace it with a backdated
-   post; preserve the existing card on equal dates unless instructed otherwise.
+5. Keep exactly one latest-post card in `public/index.html`, using `<h2>` for
+   its title and matching the newest archive entry's title, link, and date.
+   Do not replace it with a backdated post; preserve the current entry on equal
+   dates. Keep the introduction, archive button, and subscription form intact.
 6. Do not change unrelated posts, shared design, or hosting configuration.
    Do not commit, push, or deploy unless requested. A push to `main` triggers
    the existing deployment workflow; creating a local page is not a deployment.
