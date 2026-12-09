@@ -13,6 +13,9 @@ animations respect the visitor's reduced-motion preference.
 
 Every page links to `public/favicon.svg`, a tilted, stencil-style smiley in the
 site's brown and cream palette. Include the same icon link when adding pages.
+The letter stamps reuse this smiley. `public/smiley.png` is a 128px raster copy
+for email clients that do not support SVG; update it and the inline SVG in
+`infra/email/app/src/presentation.js` if the favicon changes.
 
 ## Preview and test
 

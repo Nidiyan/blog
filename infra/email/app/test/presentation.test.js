@@ -10,7 +10,9 @@ test('email preserves plain-text links and escapes attribute values in HTML', ()
   assert.ok(content.plainText.includes(unsubscribe));
   assert.ok(content.html.includes('href="https://example.com/api/confirm?id=123&amp;token=&quot;&gt;&lt;img src=x&gt;"'));
   assert.ok(content.html.includes('href="https://example.com/api/unsubscribe?id=123&amp;token=abc"'));
-  assert.doesNotMatch(content.html, /<img|<script|<form/);
+  assert.doesNotMatch(content.html, /<img src=x|<script|<form/);
+  const images = [...content.html.matchAll(/<img\b[^>]*>/g)].map(match => match[0]);
+  assert.deepEqual(images, ['<img src="https://nidiyan.com/smiley.png" width="32" height="32" alt="" style="display:block;border:0;">']);
 });
 
 test('email explains the confirmation step and cancellation in both formats without subscription language', () => {
