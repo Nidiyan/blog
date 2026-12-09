@@ -6,6 +6,9 @@ below also includes future announcement/delivery features not yet implemented.
 
 ## Folder map and recovery
 
+For the implemented flow, planned announcements, and cost model, see the
+[email architecture design](../../arch-designs/email/README.md).
+
 | Path | Responsibility |
 | --- | --- |
 | `setup.sh` | Resource creation, verification, deployment, code-only redeployment, enable/pause. |

@@ -59,3 +59,6 @@ and unsubscribe.
 Setup is manual and signup defaults to disabled; merging does not deploy email
 resources. Post announcements and delivery monitoring are follow-up work.
 The subscription backend remains on Azure, independent of website hosting.
+
+See the [email architecture and cost design](arch-designs/email/README.md) for
+the current flow, planned announcements, cost estimates, and operational tradeoffs.
