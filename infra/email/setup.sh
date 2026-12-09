@@ -10,11 +10,37 @@ set -euo pipefail
 DOMAIN="${DOMAIN:-updates.nidiyan.com}"
 STAGE="${1:-create}"
 [[ "$NAME" =~ ^[a-z][a-z0-9]{2,15}$ ]] || { echo "Invalid NAME" >&2; exit 1; }
-[[ "$STAGE" == create || "$STAGE" == deploy ]] || { echo "Usage: setup.sh [create|deploy]" >&2; exit 1; }
-for tool in az node npm zip; do command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 1; }; done
+case "$STAGE" in
+  create|verify|deploy|enable|pause) ;;
+  *) echo "Usage: setup.sh [create|verify|deploy|enable|pause]" >&2; exit 1 ;;
+esac
+TOOLS=(az node)
+if [[ "$STAGE" == deploy ]]; then TOOLS+=(npm zip); fi
+for tool in "${TOOLS[@]}"; do command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 1; }; done
+node -e 'if (Number(process.versions.node.split(".")[0]) < 22) { console.error("Node.js 22 or later is required."); process.exit(1); }'
+if [[ "$STAGE" == deploy ]]; then
+  : "${TURNSTILE_SITE_KEY:?Set TURNSTILE_SITE_KEY}"
+  : "${TURNSTILE_SECRET_KEY:?Set TURNSTILE_SECRET_KEY}"
+fi
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 az account set --subscription "$AZURE_SUBSCRIPTION_ID"
-az extension add --name communication --upgrade --only-show-errors
+
+if [[ "$STAGE" == enable || "$STAGE" == pause ]]; then
+  ENABLED=false
+  if [[ "$STAGE" == enable ]]; then ENABLED=true; fi
+  az functionapp config appsettings set -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" --settings "SIGNUP_ENABLED=$ENABLED" --output none
+  echo "SIGNUP_ENABLED=$ENABLED. This does not enable new-post announcements or stop all Azure charges."
+  exit 0
+fi
+
+for provider in Microsoft.Communication Microsoft.Storage Microsoft.Web; do
+  STATE="$(az provider show --namespace "$provider" --query registrationState -o tsv)"
+  if [[ "$STATE" != Registered ]]; then
+    echo "$provider is not registered. Ask an authorized operator to run: az provider register --namespace $provider --wait" >&2
+    exit 1
+  fi
+done
+az extension add --name communication --only-show-errors
 
 if [[ "$STAGE" == create ]]; then
   az group create -n "$RESOURCE_GROUP" -l "$LOCATION" --output none
@@ -23,18 +49,30 @@ if [[ "$STAGE" == create ]]; then
   az communication email domain update -g "$RESOURCE_GROUP" --email-service-name "${NAME}-email" --domain-name "$DOMAIN" --user-engmnt-tracking Disabled --output none
   az communication create -g "$RESOURCE_GROUP" -n "${NAME}-acs" --location global --data-location "$EMAIL_DATA_LOCATION" --output none
   echo "Add the following verification records to Cloudflare (CNAMEs must be DNS-only):"
-  az communication email domain show -g "$RESOURCE_GROUP" --email-service-name "${NAME}-email" --domain-name "$DOMAIN" --query verificationRecords
-  echo "Verify Domain, SPF, DKIM and DKIM2 in Azure, then run: bash infra/email/setup.sh deploy"
+  DOMAIN_ID="$(az communication email domain show -g "$RESOURCE_GROUP" --email-service-name "${NAME}-email" --domain-name "$DOMAIN" --query id -o tsv)"
+  az resource show --ids "$DOMAIN_ID" --api-version 2023-03-31 --query properties.verificationRecords
+  echo "Add DNS records, then run: bash infra/email/setup.sh verify"
   exit 0
 fi
 
-: "${TURNSTILE_SITE_KEY:?Set TURNSTILE_SITE_KEY}"
-: "${TURNSTILE_SECRET_KEY:?Set TURNSTILE_SECRET_KEY}"
 # Query the ARM representation consistently across CLI extension versions.
 DOMAIN_ID="$(az communication email domain show -g "$RESOURCE_GROUP" --email-service-name "${NAME}-email" --domain-name "$DOMAIN" --query id -o tsv)"
 STATES="$(az resource show --ids "$DOMAIN_ID" --api-version 2023-03-31 --query properties.verificationStates -o json)"
 export STATES
-node -e 'const s=JSON.parse(process.env.STATES); for(const k of ["Domain","SPF","DKIM","DKIM2"]) if(s?.[k]?.status !== "Verified") throw Error(`${k} is not verified`);'
+if [[ "$STAGE" == verify ]]; then
+  for type in Domain SPF DKIM DKIM2; do
+    STATE="$(node -e 'console.log(JSON.parse(process.env.STATES)?.[process.argv[1]]?.status || "Missing")' "$type")"
+    if [[ "$STATE" != Verified && "$STATE" != VerificationInProgress ]]; then
+      az communication email domain initiate-verification -g "$RESOURCE_GROUP" --email-service-name "${NAME}-email" --domain-name "$DOMAIN" --verification-type "$type" --output none
+    fi
+  done
+  STATES="$(az resource show --ids "$DOMAIN_ID" --api-version 2023-03-31 --query properties.verificationStates -o json)"
+fi
+node -e 'const s=JSON.parse(process.env.STATES); let ready=true; for(const k of ["Domain","SPF","DKIM","DKIM2"]) { const status=s?.[k]?.status || "Missing"; console.log(`${k}: ${status}`); if(status !== "Verified") ready=false; } if(!ready) { console.error("DNS verification is incomplete. Wait for propagation, check Azure records, then rerun setup.sh verify."); process.exit(1); }'
+if [[ "$STAGE" == verify ]]; then
+  echo "All DNS checks verified. Set Turnstile keys, then run: bash infra/email/setup.sh deploy"
+  exit 0
+fi
 az communication update -g "$RESOURCE_GROUP" -n "${NAME}-acs" --linked-domains "$DOMAIN_ID" --output none
 az communication email domain sender-username create -g "$RESOURCE_GROUP" --email-service-name "${NAME}-email" --domain-name "$DOMAIN" --sender-username posts --username posts --display-name "Nidiyan's blog" --output none
 az storage account create -g "$RESOURCE_GROUP" -n "${NAME}store" -l "$LOCATION" --sku Standard_LRS --kind StorageV2 --https-only true --min-tls-version TLS1_2 --allow-blob-public-access false --output none
@@ -73,4 +111,5 @@ JS
 node -e 'const e=process.env; require("fs").writeFileSync(process.argv[1],`// Public configuration generated by infra/email/setup.sh.\nwindow.blogSubscription = Object.freeze(${JSON.stringify({endpoint:`${e.PUBLIC_BASE_URL}/api/subscribe`,turnstileSiteKey:e.TURNSTILE_SITE_KEY},null,2)});\n`);' "$ROOT/../../public/subscription-config.js"
 echo "Deployed with signup DISABLED. Add nidiyan.com to your Turnstile widget."
 echo "Publish the generated public/subscription-config.js with your website."
-echo "Then enable SIGNUP_ENABLED=true in Function App configuration and test https://nidiyan.com/subscribe.html"
+echo "After publishing, run: bash infra/email/setup.sh enable"
+echo "Test https://nidiyan.com/subscribe.html. To pause: bash infra/email/setup.sh pause"
