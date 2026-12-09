@@ -7,7 +7,7 @@ Turnstile, and an Azure Functions backend.
 
 The shared editorial styling uses a warm paper palette, plum accents, responsive
 post cards, and latest-post and subscription cards on the home page. The home
-introduction pairs an original light-and-shadow illustration with the title on
+introduction pairs an original sunlit notebook illustration with the title on
 desktop and uses centered typography without the image on mobile. The SVG lives
 in `public/images/`, without an external image host. Subtle entrance animations respect the visitor's
 reduced-motion preference.
