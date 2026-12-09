@@ -192,6 +192,17 @@ h3 { font-size: 1.9rem; letter-spacing: -0.03em; }
 .subscription-inline [role="status"] { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.75rem; }
 .subscription-inline [role="status"]:empty { display: none; }
 .connect .connect-subscription { margin: 1.5rem 0 0; border-bottom: 0; padding-bottom: 0; }
+main > .subscription-callout {
+  gap: 0.75rem 2rem;
+  padding: 1.25rem 1.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 1rem;
+  background: var(--cream);
+}
+main > .subscription-callout h2 { font-size: 1.6rem; }
+main > .subscription-callout .subscription-inline { flex-grow: 1; max-width: 32rem; }
+main > .subscription-callout .button { border-radius: 0.7rem 1.8rem 1.8rem 0.7rem; }
+main > .subscription-callout .button span { margin-left: 0.25rem; }
 .latest { padding-bottom: 4rem; }
 .section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: 0.75rem; }
 .section-heading h2 { margin-block: 0 1rem; }
