@@ -21,6 +21,14 @@ test('the homepage has the public blog identity and structured SEO metadata', ()
   assert.match(html, /<script type="application\/ld\+json">/);
 });
 
+test('homepage introduction is typography-first without a remote hero image', () => {
+  const html = readFileSync(path.join(publicDir, 'index.html'), 'utf8');
+  const hero = html.match(/<section class="hero"[^>]*>([\s\S]*?)<\/section>/)[1];
+  assert.match(hero, /<h1 id="intro">nids <em>writing<\/em>/);
+  assert.match(hero, /href="\/posts.html"/);
+  assert.doesNotMatch(hero, /<img|<figure|<br/);
+});
+
 test('the public site includes a crawlable sitemap and robots policy', () => {
   const sitemap = readFileSync(path.join(publicDir, 'sitemap.xml'), 'utf8');
   const robots = readFileSync(path.join(publicDir, 'robots.txt'), 'utf8');
