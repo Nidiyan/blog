@@ -1,5 +1,8 @@
 # Subscription recovery
 
+For the service flow, controlled end-to-end tests, and routine pause/reopen,
+start with [RUNBOOK.md](RUNBOOK.md). This guide focuses on incident recovery.
+
 ## Website signup troubleshooting
 
 Diagnose the browser and backend separately. Enabling Azure signup does not

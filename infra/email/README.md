@@ -12,6 +12,7 @@ below also includes future announcement/delivery features not yet implemented.
 | `config.example.sh` | Non-secret deployment settings to copy and fill in outside the checkout. |
 | `app/` | Function source, pinned dependency lockfile, runtime configuration, and tests. |
 | `../../public/` | Website signup forms and generated public endpoint/site-key configuration. |
+| [RUNBOOK.md](RUNBOOK.md) | Plain-language service flow, safe checks, controlled tests, pause/reopen, and symptom-based triage. |
 | [RECOVERY.md](RECOVERY.md) | Incident triage, code rollback, rebuilding resources, and data-loss limitations. |
 
 **Rebuilding infrastructure is not restoring subscribers.** This repository does
@@ -19,6 +20,11 @@ not yet configure table backups or a data-restore command; private backups and a
 recovery rehearsal are required before promising quick disaster recovery.
 
 ## Launch checklist
+
+For routine testing and diagnosis, start with the
+[testing and operations runbook](RUNBOOK.md). It explains what each component
+does, the expected HTTP responses and subscriber states, and which checks do not
+prove email delivery.
 
 **Ready in code:** resource setup script, on-site signup forms, bot verification,
 confirmation emails, explicit opt-in, unsubscribe, and confirmation-send limits.
