@@ -62,10 +62,3 @@ The subscription backend remains on Azure, independent of website hosting.
 
 See the [email architecture and cost design](arch-designs/email/README.md) for
 the current flow, planned announcements, cost estimates, and operational tradeoffs.
-
-## TODO
-
-- [ ] Design scalable email signup handling to replace the fixed 50 confirmation
-  attempts per day cap, including burst handling, provider quotas, reliable
-  retries, and abuse/cost controls without unnecessarily rejecting legitimate
-  subscribers.
