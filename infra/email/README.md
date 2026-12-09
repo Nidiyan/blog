@@ -99,7 +99,8 @@ the public configuration require switching to another service or workflow.
 | `bash infra/email/setup.sh pause` | Disable signup without deleting subscribers; confirmation and unsubscribe remain available. |
 
 Run from the repository root in Azure Cloud Shell (Bash), or install Azure CLI,
-Node.js 22, npm, and zip locally. Sign in with `az login` first. The operator
+Node.js 22 and zip locally. Azure installs application dependencies from the
+lockfile during a source-only remote build. Sign in with `az login` first. The operator
 needs permission to create resources in the selected subscription.
 Use a checkout of `main` or a recorded known-good revision.
 Run `node --version` to confirm Node.js 22

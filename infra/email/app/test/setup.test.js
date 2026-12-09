@@ -136,8 +136,13 @@ test('code-only recovery keeps storage and secrets untouched and leaves signup p
   const result = run(t, 'redeploy');
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.commands, /SIGNUP_ENABLED=false/);
-  assert.match(result.commands, /npm ci --omit=dev/);
-  assert.match(result.commands, /functionapp deployment source config-zip/);
+  assert.match(result.commands, /zip -qr [^\n]+ host.json package.json package-lock.json src\n/);
+  assert.doesNotMatch(result.commands, /node_modules|npm ci/);
+  const buildSettings = result.commands.indexOf('--settings SCM_DO_BUILD_DURING_DEPLOYMENT=true ENABLE_ORYX_BUILD=true');
+  const removeOverride = result.commands.indexOf('--setting-names WEBSITE_RUN_FROM_PACKAGE');
+  const deployment = result.commands.indexOf('functionapp deployment source config-zip');
+  assert.ok(buildSettings >= 0 && removeOverride > buildSettings && deployment > removeOverride);
+  assert.match(result.commands, /config-zip [^\n]+ --build-remote true/);
   assert.match(result.commands, /readiness probe/);
   assert.match(result.commands, /--allowed-origins https:\/\/nidiyan.com https:\/\/www.nidiyan.com/);
   assert.doesNotMatch(result.commands, /SIGNUP_ENABLED=true|storage|communication|provider|list-key/);
@@ -150,6 +155,13 @@ test('failed recovery readiness does not report success or enable signup', t => 
   assert.notEqual(result.status, 0);
   assert.doesNotMatch(result.stdout, /Code redeployed/);
   assert.doesNotMatch(result.commands, /SIGNUP_ENABLED=true/);
+});
+
+test('failed remote build stops recovery before readiness or success', t => {
+  const result = run(t, 'redeploy', { AZ_TEST_DEPLOY_EXIT: '1' });
+  assert.notEqual(result.status, 0);
+  assert.doesNotMatch(result.stdout, /Code redeployed/);
+  assert.doesNotMatch(result.commands, /readiness probe|SIGNUP_ENABLED=true/);
 });
 
 test('missing Function App stops code-only recovery before packaging', t => {

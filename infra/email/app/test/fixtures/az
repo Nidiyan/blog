@@ -9,6 +9,7 @@ case "$*" in
   "resource show "*) printf '%s\n' "$AZ_TEST_DNS_STATES" ;;
   "communication email domain initiate-verification "*) ;;
   "functionapp config appsettings set "*) ;;
+  "functionapp config appsettings delete "*) ;;
   "functionapp cors add "*) ;;
   "functionapp show "*)
     if [[ "${AZ_TEST_MISSING_APP:-false}" == true ]]; then
@@ -17,6 +18,8 @@ case "$*" in
     fi
     printf '%s\n' "${AZ_TEST_FUNCTION_HOST-test.azurewebsites.net}"
     ;;
-  "functionapp deployment source config-zip "*) ;;
+  "functionapp deployment source config-zip "*)
+    exit "${AZ_TEST_DEPLOY_EXIT:-0}"
+    ;;
   *) echo "Unexpected Azure command in test: $*" >&2; exit 1 ;;
 esac
