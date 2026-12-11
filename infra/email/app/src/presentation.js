@@ -2,15 +2,15 @@ const escape = value => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[char]);
 
-const smiley = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
+const face = (sad = false) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="40" height="40" aria-hidden="true">
 <circle cx="32" cy="32" r="31" fill="#f7efe1"/>
 <g transform="rotate(-23 32 32)" fill="none" stroke="#38291f" stroke-linecap="round" stroke-linejoin="round">
 <path d="M9 19C13 10 22 5 31 5C38 5 44 7 49 12M54 18C58 25 59 34 56 41M52 48C46 56 37 60 27 58C15 56 7 48 5 37M5 30C5 28 6 25 6 24" stroke-width="4"/>
 <path d="M23 20L24 32M39 19L40 30" stroke-width="5"/>
-<path d="M17 40C20 48 26 51 33 51C40 51 46 47 48 39M15 42L19 39M46 38L50 40" stroke-width="4"/>
+<path d="${sad ? 'M18 49C22 38 41 36 48 47' : 'M17 40C20 48 26 51 33 51C40 51 46 47 48 39M15 42L19 39M46 38L50 40'}" stroke-width="4"/>
 </g></svg>`;
 
-const page = (body, status = 200) => ({
+const page = (body, status = 200, { sad = false } = {}) => ({
   status,
   headers: {
     'Content-Type': 'text/html; charset=utf-8',
@@ -37,7 +37,7 @@ button:hover{background:#7f3425}a:focus-visible,button:focus-visible{outline:3px
 .skip{position:absolute;top:-100px;left:20px;padding:8px;background:#fffaf1}.skip:focus{top:8px}
 </style></head><body><header class="wrap"><a class="brand" href="https://nidiyan.com">nidiyan<span>.</span></a></header>
 <a class="skip" href="#main">Skip to content</a>
-<main id="main" class="wrap"><section class="letter-card" aria-label="Letters from Nidiyan"><div class="letter-meta"><p class="eyebrow">Letters from Nidiyan</p><span class="stamp" aria-hidden="true">${smiley}</span></div>${body}<p class="signoff">Thanks for reading,<br><span>Nidiyan</span></p></section><a class="back" href="https://nidiyan.com">Back to the blog</a></main>
+<main id="main" class="wrap"><section class="letter-card" aria-label="Letters from Nidiyan"><div class="letter-meta"><p class="eyebrow">Letters from Nidiyan</p><span class="stamp" aria-hidden="true">${face(sad)}</span></div>${body}<p class="signoff">Thanks for reading,<br><span>Nidiyan</span></p></section><a class="back" href="https://nidiyan.com">Back to the blog</a></main>
 </body></html>`
 });
 
