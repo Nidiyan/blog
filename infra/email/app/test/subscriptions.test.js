@@ -82,7 +82,6 @@ test('signup confirms on email link GET while unsubscribe and cancellation requi
   const confirmationPage = await handler(request('confirm', 'GET', confirm.search), context);
   assert.equal(confirmationPage.status, 200);
   assert.match(confirmationPage.body, /<h1>You're on the list\.<\/h1>/);
-  assert.doesNotMatch(confirmationPage.body, /M18 49C22 38 41 36 48 47/);
   assert.doesNotMatch(confirmationPage.body, /<form|<button/);
   assert.equal(confirmationPage.headers['Cache-Control'], 'no-store');
   assert.match(sentMessage.content.html, /href="https:\/\/test\.azurewebsites\.net\/api\/confirm\?id=[a-f0-9]+&amp;token=[a-f0-9]+"/);
@@ -95,13 +94,12 @@ test('signup confirms on email link GET while unsubscribe and cancellation requi
   const unsubscribePage = await handler(request('unsubscribe', 'GET', unsubscribe.search), context);
   assert.equal(unsubscribePage.status, 200);
   assert.match(unsubscribePage.body, /<h1>Want to stop the emails\?<\/h1>/);
-  assert.match(unsubscribePage.body, /M18 49C22 38 41 36 48 47/);
   assert.match(unsubscribePage.body, /<form method="post"><button type="submit">Stop emails<\/button><\/form>/);
   assert.equal(rows.get(`subscriber/${id}`).status, 'active');
   const leftPage = await handler(request('unsubscribe', 'POST', unsubscribe.search), context);
   assert.equal(leftPage.status, 200);
   assert.match(leftPage.body, /<h1>No more emails\.<\/h1>/);
-  assert.match(leftPage.body, /M18 49C22 38 41 36 48 47/);
+  assert.match(leftPage.body, /<p>Miss you already :\(<\/p>/);
   assert.equal(rows.get(`subscriber/${id}`).status, 'unsubscribed');
   process.env.SIGNUP_ENABLED = 'true';
   hostname = 'nidiyan.com';

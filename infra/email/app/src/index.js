@@ -117,7 +117,7 @@ async function changeStatus(request, action) {
     return page('<h1>This link isn\'t working.</h1><p class="copy">This link is invalid or expired. To join, <a href="https://nidiyan.com/subscribe.html">request a new email</a>. To stop emails, use the link in your latest email.</p>', 400);
   }
   if (!confirming && request.method === 'GET') {
-    return page('<h1>Want to stop the emails?</h1><p class="copy">That\'s ok. Click below to stop new-post emails or cancel your signup request. You can still read everything on the blog.</p><form method="post"><button type="submit">Stop emails</button></form>', 200, { sad: true });
+    return page('<h1>Want to stop the emails?</h1><p class="copy">That\'s ok. Click below to stop new-post emails or cancel your signup request. You can still read everything on the blog.</p><form method="post"><button type="submit">Stop emails</button></form>');
   }
   await client.updateEntity({
     partitionKey: 'subscriber', rowKey: id,
@@ -127,7 +127,7 @@ async function changeStatus(request, action) {
   }, 'Merge', { etag: entity.etag });
   return page(confirming
     ? '<h1>You\'re on the list.</h1><p class="copy">Your email is confirmed. I\'ll send you new posts when I write them. I don\'t know where this blog will go, but I\'m glad you\'re here :)</p><p><a href="https://nidiyan.com/posts.html">Read a few posts</a></p>'
-    : '<h1>No more emails.</h1><p class="copy">You\'re off the list, and any pending signup is cancelled. You won\'t get any more new-post emails.</p><p>Miss you already.</p>', 200, { sad: !confirming });
+    : '<h1>No more emails.</h1><p class="copy">You\'re off the list, and any pending signup is cancelled. You won\'t get any more new-post emails.</p><p>Miss you already :(</p>');
 }
 
 app.http('subscriptions', {

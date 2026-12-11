@@ -17,7 +17,7 @@ The letter stamps reuse this smiley on a soft yellow circle. `public/smiley.png`
 is a 128px raster badge for email clients that do not support SVG or rounded
 backgrounds; update it and the inline SVG in
 `infra/email/app/src/presentation.js` if the favicon changes.
-The unsubscribe screens use a frowning version of the same inline badge.
+The logo stays a happy face everywhere, including the unsubscribe screens.
 
 ## Preview and test
 
