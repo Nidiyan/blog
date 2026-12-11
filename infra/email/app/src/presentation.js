@@ -44,7 +44,7 @@ button:hover{background:#7f3425}a:focus-visible,button:focus-visible{outline:3px
 function confirmationEmail(confirm, unsubscribe) {
   return {
     subject: 'A place in your inbox?',
-    plainText: `Letters from Nidiyan\n\nOne small hello.\n\nYou asked to hear when I write something new. I'd love that.\nOpen the page below, then choose "Yes, keep me posted" to confirm you'd like new blog posts by email:\n${confirm}\n\nThis link expires in 24 hours. If you didn't request this, ignore this email. You won't be added unless you confirm.\n\nSee you between the lines,\nNidiyan\n\nCancel this request or stop emails: ${unsubscribe}`,
+    plainText: `Letters from Nidiyan\n\nOne small hello.\n\nYou asked to hear when I write something new. I'd love that.\nClick "Yes, keep me posted" below to confirm your email and join the list. No extra confirmation step is needed:\n${confirm}\n\nThis link expires in 24 hours. If you didn't request this, ignore this email. You won't be added unless the confirmation link is opened.\n\nSee you between the lines,\nNidiyan\n\nCancel this request or stop emails: ${unsubscribe}`,
     html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A place in your inbox?</title></head>
 <body style="margin:0;padding:0;background-color:#f7efe1;color:#38291f;">
 <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">One small hello. Confirm you'd like new posts from Nidiyan.</div>
@@ -55,10 +55,10 @@ function confirmationEmail(confirm, unsubscribe) {
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:32px;"><tr><td style="color:#756457;font:600 10px/1.6 Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;">Letters from Nidiyan</td><td width="56" height="56" align="center"><img src="https://nidiyan.com/smiley.png" width="56" height="56" alt="" style="display:block;border:0;"></td></tr></table>
 <h1 style="margin:0 0 24px;color:#38291f;font:normal 40px/1.12 Georgia,serif;letter-spacing:-1px;">One small hello.</h1>
 <p style="margin:0 0 16px;color:#38291f;font:18px/1.7 Georgia,serif;">You asked to hear when I write something new. I'd love that.</p>
-<p style="margin:0 0 24px;color:#756457;font:16px/1.7 Arial,sans-serif;">Open the page below, then choose &ldquo;Yes, keep me posted&rdquo; to confirm you'd like new blog posts by email.</p>
-<table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="#98402d"><a href="${escape(confirm)}" style="display:inline-block;padding:14px 24px;border:1px solid #98402d;color:#fffaf1;font:bold 16px/1.4 Arial,sans-serif;text-decoration:none;">Confirm my email</a></td></tr></table>
-<p style="margin:24px 0 0;color:#756457;font:13px/1.7 Arial,sans-serif;">This link expires in 24 hours. If you didn't request this, ignore this email. You won't be added unless you confirm.</p>
-<p style="margin:20px 0 0;color:#756457;font:14px/1.7 Arial,sans-serif;">Button not working? <a href="${escape(confirm)}" style="color:#98402d;text-decoration:underline;">Open the confirmation page</a>.</p>
+<p style="margin:0 0 24px;color:#756457;font:16px/1.7 Arial,sans-serif;">Click below to confirm your email and join the list. No extra confirmation step is needed.</p>
+<table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="#98402d"><a href="${escape(confirm)}" style="display:inline-block;padding:14px 24px;border:1px solid #98402d;color:#fffaf1;font:bold 16px/1.4 Arial,sans-serif;text-decoration:none;">Yes, keep me posted</a></td></tr></table>
+<p style="margin:24px 0 0;color:#756457;font:13px/1.7 Arial,sans-serif;">This link expires in 24 hours. If you didn't request this, ignore this email. You won't be added unless the confirmation link is opened.</p>
+<p style="margin:20px 0 0;color:#756457;font:14px/1.7 Arial,sans-serif;">Button not working? <a href="${escape(confirm)}" style="color:#98402d;text-decoration:underline;">Confirm my email and join the list</a>.</p>
 <p style="margin:32px 0 0;padding-top:24px;border-top:1px dashed #d8c8b3;color:#756457;font:13px/1.7 Arial,sans-serif;">See you between the lines,<br><span style="color:#38291f;font:italic 24px/1.7 Georgia,serif;">Nidiyan</span></p>
 </td></tr>
 <tr><td style="padding:24px 0;color:#756457;font:13px/1.7 Arial,sans-serif;">Always your choice. <a href="${escape(unsubscribe)}" style="color:#98402d;text-decoration:underline;">Cancel this request or stop emails</a>.<br><a href="https://nidiyan.com" style="color:#756457;">Read the blog</a> at your own pace.</td></tr>

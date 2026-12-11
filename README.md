@@ -67,8 +67,9 @@ The subscription backend remains on Azure, independent of website hosting.
 Reader-facing signup uses **Letters from Nidiyan**, with "Keep me posted" and
 "Stop emails" actions rather than subscription language. The signup,
 confirmation, and leave-list pages share a warm stationery design with the
-confirmation email (HTML and plain text). Existing URLs and the explicit
-confirmation/cancellation steps are unchanged. Backend page copy lives in
+confirmation email (HTML and plain text). Opening the emailed confirmation link
+activates signup immediately; cancellation/unsubscribe still requires a button
+on the linked page. Backend page copy lives in
 `infra/email/app/src/index.js`; shared page and email templates live in
 `infra/email/app/src/presentation.js`. Both require a separate backend deployment.
 

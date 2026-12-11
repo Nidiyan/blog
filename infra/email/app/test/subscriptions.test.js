@@ -10,7 +10,7 @@ app.http = (_name, options) => { handler = options.handler; };
 require('../src/index');
 app.http = register;
 
-test('signup requires bot verification, explicit confirmation, and supports cancellation', async t => {
+test('signup confirms on email link GET while unsubscribe and cancellation require POST', async t => {
   const rows = new Map();
   const key = entity => `${entity.partitionKey}/${entity.rowKey}`;
   const missing = () => Object.assign(new Error('Missing'), { statusCode: 404 });
@@ -66,18 +66,30 @@ test('signup requires bot verification, explicit confirmation, and supports canc
   const id = confirm.searchParams.get('id');
   assert.equal(rows.get(`subscriber/${id}`).status, 'pending');
   assert.notEqual(rows.get(`subscriber/${id}`).confirmationHash, confirm.searchParams.get('token'));
+  const row = rows.get(`subscriber/${id}`);
+  const originalExpiry = row.expiresAt;
+  for (const token of ['invalid', '0'.repeat(64)]) {
+    const invalid = new URLSearchParams(confirm.search);
+    invalid.set('token', token);
+    assert.equal((await handler(request('confirm', 'GET', invalid.toString()), context)).status, 400);
+    assert.equal(rows.get(`subscriber/${id}`).status, 'pending');
+  }
+  row.expiresAt = Date.now() - 1;
+  assert.equal((await handler(request('confirm', 'GET', confirm.search), context)).status, 400);
+  assert.equal(rows.get(`subscriber/${id}`).status, 'pending');
+  row.expiresAt = originalExpiry;
+  process.env.SIGNUP_ENABLED = 'false';
   const confirmationPage = await handler(request('confirm', 'GET', confirm.search), context);
   assert.equal(confirmationPage.status, 200);
-  assert.match(confirmationPage.body, /<h1>Room for one more letter\?<\/h1>/);
-  assert.match(confirmationPage.body, /<form method="post"><button type="submit">Yes, keep me posted<\/button><\/form>/);
+  assert.match(confirmationPage.body, /<h1>You're on the list\.<\/h1>/);
+  assert.doesNotMatch(confirmationPage.body, /<form|<button/);
   assert.equal(confirmationPage.headers['Cache-Control'], 'no-store');
   assert.match(sentMessage.content.html, /href="https:\/\/test\.azurewebsites\.net\/api\/confirm\?id=[a-f0-9]+&amp;token=[a-f0-9]+"/);
   assert.match(sentMessage.content.html, /href="https:\/\/test\.azurewebsites\.net\/api\/unsubscribe\?id=[a-f0-9]+&amp;token=[a-f0-9]+"/);
-  assert.equal(rows.get(`subscriber/${id}`).status, 'pending');
-  const confirmedPage = await handler(request('confirm', 'POST', confirm.search), context);
-  assert.equal(confirmedPage.status, 200);
-  assert.match(confirmedPage.body, /<h1>You're on the list\.<\/h1>/);
   assert.equal(rows.get(`subscriber/${id}`).status, 'active');
+  assert.equal(rows.get(`subscriber/${id}`).confirmationHash, '');
+  assert.equal(typeof rows.get(`subscriber/${id}`).confirmedAt, 'number');
+  assert.equal((await handler(request('confirm', 'GET', confirm.search), context)).status, 400);
   assert.equal((await handler(request('confirm', 'POST', confirm.search), context)).status, 400);
   const unsubscribePage = await handler(request('unsubscribe', 'GET', unsubscribe.search), context);
   assert.equal(unsubscribePage.status, 200);
@@ -88,6 +100,7 @@ test('signup requires bot verification, explicit confirmation, and supports canc
   assert.equal(leftPage.status, 200);
   assert.match(leftPage.body, /<h1>No more emails\.<\/h1>/);
   assert.equal(rows.get(`subscriber/${id}`).status, 'unsubscribed');
+  process.env.SIGNUP_ENABLED = 'true';
   hostname = 'nidiyan.com';
   rows.delete(`subscriber/${id}`);
   assert.equal((await handler(request('subscribe', 'POST'), context)).status, 200);
@@ -98,6 +111,8 @@ test('signup requires bot verification, explicit confirmation, and supports canc
   assert.equal(rows.get(`subscriber/${id}`).status, 'pending');
   assert.equal((await handler(request('unsubscribe', 'POST', cancel.search), context)).status, 200);
   assert.equal(rows.get(`subscriber/${id}`).status, 'unsubscribed');
+  const cancelledConfirmation = new URL(sentMessage.content.plainText.match(/https:[^\s]+\/api\/confirm[^\s]+/)[0]);
+  assert.equal((await handler(request('confirm', 'GET', cancelledConfirmation.search), context)).status, 400);
   process.env.SIGNUP_ENABLED = 'false';
   assert.equal((await handler(request('subscribe', 'POST'), context)).status, 503);
 });

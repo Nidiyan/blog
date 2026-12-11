@@ -116,10 +116,8 @@ async function changeStatus(request, action) {
     || (confirming && (entity.status !== 'pending' || entity.expiresAt < Date.now()))) {
     return page('<h1>This link has had its day.</h1><p class="copy">This link is invalid or expired. To join, <a href="https://nidiyan.com/subscribe.html">request a fresh email</a>. To stop emails, use the link in your latest email.</p>', 400);
   }
-  if (request.method === 'GET') {
-    return page(confirming
-      ? '<h1>Room for one more letter?</h1><p class="copy">One last step, just to be sure it\'s you. Say yes below and I\'ll send new blog posts your way. Free to read, and you can leave any time.</p><form method="post"><button type="submit">Yes, keep me posted</button></form>'
-      : '<h1>A little less in your inbox.</h1><p class="copy">No hard feelings. Choose below to stop new-post emails or cancel your signup request. The blog will always be here to read.</p><form method="post"><button type="submit">Stop emails</button></form>');
+  if (!confirming && request.method === 'GET') {
+    return page('<h1>A little less in your inbox.</h1><p class="copy">No hard feelings. Choose below to stop new-post emails or cancel your signup request. The blog will always be here to read.</p><form method="post"><button type="submit">Stop emails</button></form>');
   }
   await client.updateEntity({
     partitionKey: 'subscriber', rowKey: id,

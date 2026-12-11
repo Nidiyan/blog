@@ -351,7 +351,7 @@ Temporarily enable signup for an operator test:
 bash infra/email/setup.sh enable
 ```
 
-Verify signup, confirmation delivery, explicit confirmation, duplicate signup,
+Verify signup, confirmation delivery, one-click confirmation, duplicate signup,
 and unsubscribe. Pause again if any check fails. For a replacement environment,
 compare private active/pending/unsubscribed counts with the recovery source.
 Recreate any manually configured budgets/alerts if their resource group was

@@ -30,15 +30,16 @@ Visitor -> Cloudflare Pages signup form
            -> check subscription state, cooldown, and daily send budget
            -> write pending subscriber and token hashes to Table Storage
            -> send confirmation through Communication Services
-Mailbox -> GET /api/confirm -> confirmation page
-        -> explicit POST -> mark subscriber active
+Mailbox -> GET /api/confirm -> mark subscriber active and show success
 Mailbox -> GET /api/unsubscribe -> cancellation/unsubscribe page
         -> explicit POST -> mark subscriber unsubscribed
 ```
 
-Confirmation links expire after 24 hours. An explicit button click prevents
-ordinary email link-preview GETs from activating a subscription. Unsubscribe
-also requires a button click in this implementation; one-click email headers
+Confirmation links expire after 24 hours and are consumed on use. Opening a
+valid confirmation link activates signup immediately, including when an email
+security scanner or link preview fetches it. This is the intentional tradeoff
+for one-click confirmation; we cannot distinguish those fetches from a person.
+Unsubscribe still requires a button click on the linked page; one-click email headers
 are future work.
 
 The browser's Function endpoint and Turnstile site key are intentionally public.
