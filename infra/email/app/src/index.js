@@ -114,10 +114,10 @@ async function changeStatus(request, action) {
   const confirming = action === 'confirm';
   if (!entity || !validToken(confirming ? entity.confirmationHash : entity.unsubscribeHash, token)
     || (confirming && (entity.status !== 'pending' || entity.expiresAt < Date.now()))) {
-    return page('<h1>This link has had its day.</h1><p class="copy">This link is invalid or expired. To join, <a href="https://nidiyan.com/subscribe.html">request a fresh email</a>. To stop emails, use the link in your latest email.</p>', 400);
+    return page('<h1>This link isn\'t working.</h1><p class="copy">This link is invalid or expired. To join, <a href="https://nidiyan.com/subscribe.html">request a new email</a>. To stop emails, use the link in your latest email.</p>', 400);
   }
   if (!confirming && request.method === 'GET') {
-    return page('<h1>A little less in your inbox.</h1><p class="copy">No hard feelings. Choose below to stop new-post emails or cancel your signup request. The blog will always be here to read.</p><form method="post"><button type="submit">Stop emails</button></form>');
+    return page('<h1>Want to stop the emails?</h1><p class="copy">That\'s ok. Click below to stop new-post emails or cancel your signup request. You can still read everything on the blog.</p><form method="post"><button type="submit">Stop emails</button></form>');
   }
   await client.updateEntity({
     partitionKey: 'subscriber', rowKey: id,
@@ -126,8 +126,8 @@ async function changeStatus(request, action) {
     ...(confirming ? { confirmedAt: Date.now() } : { unsubscribedAt: Date.now() })
   }, 'Merge', { etag: entity.etag });
   return page(confirming
-    ? '<h1>You\'re on the list.</h1><p class="copy">Your email is confirmed. I\'ll send a note when there\'s a new post to read. Thanks for making room for my words.</p><p><a href="https://nidiyan.com/posts.html">Find something to read</a></p>'
-    : '<h1>No more emails.</h1><p class="copy">You\'re off the list, and any pending signup is cancelled. Thanks for spending a little time here.</p><p><a href="https://nidiyan.com/subscribe.html">You\'re welcome back any time</a></p>');
+    ? '<h1>You\'re on the list.</h1><p class="copy">Your email is confirmed. I\'ll send you new posts when I write them. I don\'t know where this blog will go, but I\'m glad you\'re here :)</p><p><a href="https://nidiyan.com/posts.html">Read a few posts</a></p>'
+    : '<h1>No more emails.</h1><p class="copy">You\'re off the list, and any pending signup is cancelled. You won\'t get any more new-post emails.</p><p><a href="https://nidiyan.com/posts.html">Back to the posts</a></p>');
 }
 
 app.http('subscriptions', {

@@ -20,8 +20,8 @@ test('email explains the confirmation step and cancellation in both formats with
   for (const body of [content.plainText, content.html.replace(/<[^>]*>/g, '')]) {
     assert.match(body, /Yes, keep me posted/);
     assert.match(body, /24 hours/);
-    assert.match(body, /No extra confirmation step is needed/);
-    assert.match(body, /won't be added unless the confirmation link is opened/);
+    assert.match(body, /Opening this link adds you to the list for new posts/);
+    assert.match(body, /won't be added unless you open the confirmation link/);
     assert.match(body, /Cancel this request or stop emails/);
     assert.doesNotMatch(body, /subscri(?:be|ption)/i);
   }

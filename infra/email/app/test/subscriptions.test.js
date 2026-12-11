@@ -93,7 +93,7 @@ test('signup confirms on email link GET while unsubscribe and cancellation requi
   assert.equal((await handler(request('confirm', 'POST', confirm.search), context)).status, 400);
   const unsubscribePage = await handler(request('unsubscribe', 'GET', unsubscribe.search), context);
   assert.equal(unsubscribePage.status, 200);
-  assert.match(unsubscribePage.body, /<h1>A little less in your inbox\.<\/h1>/);
+  assert.match(unsubscribePage.body, /<h1>Want to stop the emails\?<\/h1>/);
   assert.match(unsubscribePage.body, /<form method="post"><button type="submit">Stop emails<\/button><\/form>/);
   assert.equal(rows.get(`subscriber/${id}`).status, 'active');
   const leftPage = await handler(request('unsubscribe', 'POST', unsubscribe.search), context);

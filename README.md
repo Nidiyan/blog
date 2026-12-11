@@ -69,7 +69,8 @@ Reader-facing signup uses **Letters from Nidiyan**, with "Keep me posted" and
 confirmation, and leave-list pages share a warm stationery design with the
 confirmation email (HTML and plain text). Opening the emailed confirmation link
 activates signup immediately; cancellation/unsubscribe still requires a button
-on the linked page. Backend page copy lives in
+on the linked page. The copy follows the conversational tone of the About page
+and posts, with a simple "Thanks for reading" signoff. Backend page copy lives in
 `infra/email/app/src/index.js`; shared page and email templates live in
 `infra/email/app/src/presentation.js`. Both require a separate backend deployment.
 

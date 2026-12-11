@@ -150,7 +150,7 @@ test('signup runs hidden bot protection only on submit and sends only after veri
 
 test('homepage offers post exploration, signup, and only the latest post', () => {
   const signup = readFileSync(path.join(publicDir, 'subscribe.html'), 'utf8');
-  assert.match(signup, /Get new posts straight to your inbox/);
+  assert.match(signup, /Leave your email and I'll send you a link to confirm it's you/);
   assert.doesNotMatch(signup, /stored privately in Azure|Cloudflare Turnstile helps/);
   const home = readFileSync(path.join(publicDir, 'index.html'), 'utf8');
   const callout = home.indexOf('<section class="subscription-callout"');
