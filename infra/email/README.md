@@ -25,7 +25,8 @@ use `public/subscribe.js`. Website changes publish through Cloudflare Pages.
 Email templates and confirmation/unsubscribe pages live in
 `app/src/presentation.js` and require `setup.sh redeploy` on Azure after merging;
 redeploy leaves signup paused. The email includes both HTML and plain text,
-and confirmation/unsubscribe still require an explicit button press.
+and opening a valid confirmation link activates signup immediately.
+Cancellation/unsubscribe still requires a button press on the linked page.
 
 **Rebuilding infrastructure is not restoring subscribers.** This repository does
 not yet configure table backups or a data-restore command; private backups and a
@@ -70,7 +71,7 @@ Keep public signup disabled until the intended launch scope is ready.
 - [ ] Publish the generated `public/subscription-config.js` through the website
   deployment. Only the endpoint and public Turnstile site key belong there.
 - [ ] During a controlled test, temporarily enable signup and use an operator's
-  address. Verify all three forms, receipt of the confirmation email, explicit
+  address. Verify all three forms, receipt of the confirmation email, one-click
   confirmation, duplicate signup, expired links, cancellation, and unsubscribe.
   Pause signup again until public launch is approved.
 - [ ] Check sender authentication in the received email headers and delivery
@@ -263,8 +264,9 @@ The Function permits cross-origin requests from
 hostnames server-side. `deploy`, `redeploy`, and `enable` apply these CORS origins
 automatically. Never use wildcard CORS to troubleshoot.
 Users enter
-their address and confirm it using an emailed link. Confirmation requires a
-button click so email link scanners do not subscribe people automatically.
+their address and confirm it by opening the emailed link, with no second button.
+Email security scanners or link previews that fetch the link can also activate
+signup; one-click confirmation intentionally accepts this tradeoff.
 The confirmation email also includes a cancellation/unsubscribe link.
 Confirmation and cancellation pages are served by the Function.
 The `pause` command sets `SIGNUP_ENABLED=false`.
@@ -364,9 +366,9 @@ CORS is not authentication or abuse protection.
   per-address and per-source cooldowns and global send limits, and return a
   generic response that does not reveal whether an address is subscribed.
   Store a pending subscription and send a short-lived confirmation link.
-- Confirmation: store only a hash of the random confirmation token; require
-  an explicit confirmation action rather than activating on a link-preview
-  GET request. Only confirmed addresses receive announcements. Record consent
+- Confirmation: store only a hash of the random confirmation token; opening
+  the valid link activates signup immediately, including link-preview GETs.
+  Only confirmed addresses receive announcements. Record consent
   time and the consent-text version.
 - Unsubscribe: include a tokenized link in every announcement and support
   one-click unsubscribe headers/POST semantics. Never require login. Check
@@ -425,7 +427,7 @@ Enforce a global sending pause and per-campaign cap in the backend.
 ### Simple signup-only estimate
 
 The current flow sends one confirmation email for each eligible new signup.
-Confirmation and unsubscribe button clicks do not send another email. Active
+Confirmation link opens and unsubscribe button clicks do not send another email. Active
 duplicates and requests inside the cooldown do not send one either.
 
 Using the published email rates below and a conservative **0.2 MB per message**:

@@ -32,8 +32,8 @@ newsletter service; keep it paused outside controlled testing until launch.
 4. For a new eligible request, Azure stores a `pending` subscriber and asks the
    email service to send confirmation. Active subscribers and recent requests
    receive the same generic success message without another email.
-5. Opening the email's confirmation link displays a button. Pressing it changes
-   `pending` to `active`. Opening the link alone changes nothing.
+5. Opening the email's valid confirmation link changes `pending` to `active`
+   and displays success immediately. Link scanners can also trigger this.
 6. Opening the cancellation/unsubscribe link displays a button. Pressing it
    changes the record to `unsubscribed`; the record is not deleted.
 
@@ -118,8 +118,8 @@ Turnstile requests. Do not export/share request payloads or emailed URLs.
 | --- | --- | --- |
 | Deferred bot check | Load a signup page without submitting. | Field/button enabled after scripts load; no visible widget before submission; no signup POST. |
 | New signup | Use a fresh address you control; press Subscribe and complete a challenge if prompted. | One signup POST after verification; HTTP 200 and generic confirmation message. A `pending` subscriber row and confirmation email should follow. |
-| Confirm link safety | Open the email's confirmation link without pressing the button. | HTTP 200 confirmation page; subscriber remains `pending`. |
-| Confirm | Press Confirm subscription on that page. | HTTP 200, `Your subscription is confirmed.`; subscriber becomes `active`. |
+| Confirm | Open the email's valid confirmation link. | HTTP 200, `You're on the list.`; subscriber becomes `active` without another button. |
+| Invalid/expired/reused confirmation | Open an invalid, expired, or already-used confirmation link. | HTTP 400; subscriber state does not change. |
 | Active duplicate | Submit the same active address with a fresh challenge. | HTTP 200 generic success; no new confirmation email. |
 | Unsubscribe link safety | Open the cancellation link from the original email without pressing the button. | HTTP 200 unsubscribe page; subscriber remains `active`. |
 | Unsubscribe | Press Unsubscribe. | HTTP 200, `You are unsubscribed.`; subscriber becomes `unsubscribed`. Keep the email until this check is complete. |
