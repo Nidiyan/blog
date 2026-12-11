@@ -44,7 +44,7 @@ button:hover{background:#7f3425}a:focus-visible,button:focus-visible{outline:3px
 function confirmationEmail(confirm, unsubscribe) {
   return {
     subject: 'One quick step to get new posts',
-    plainText: `Letters from Nidiyan\n\nHey, glad you're here :)\n\nI write to process what I'm feeling, talk through my struggles, and share my faith. Thanks for wanting to read along.\nClick "Yes, keep me posted" below to confirm your email. Opening this link adds you to the list for new posts. That's all you need to do:\n${confirm}\n\nThis link expires in 24 hours. If you didn't ask for this email, you can ignore it. You won't be added unless you open the confirmation link.\n\nThanks for reading,\nNidiyan\n\nCancel this request or stop emails: ${unsubscribe}`,
+    plainText: `Letters from Nidiyan\n\nHey, glad you're here :)\n\nCan't wait for you to read my writing.\nClick "Yes, keep me posted" below to confirm your email. Opening this link adds you to the list for new posts. That's all you need to do:\n${confirm}\n\nThis link expires in 24 hours. If you didn't ask for this email, you can ignore it. You won't be added unless you open the confirmation link.\n\nThanks for reading,\nNidiyan\n\nCancel this request or stop emails: ${unsubscribe}`,
     html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>One quick step to get new posts</title></head>
 <body style="margin:0;padding:0;background-color:#f7efe1;color:#38291f;">
 <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">Confirm your email and I'll send you new posts when I write them.</div>
@@ -54,7 +54,7 @@ function confirmationEmail(confirm, unsubscribe) {
 <tr><td style="padding:32px 24px;background-color:#fffaf1;border:1px solid #d8c8b3;border-top:4px solid #98402d;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:32px;"><tr><td style="color:#756457;font:600 10px/1.6 Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;">Letters from Nidiyan</td><td width="56" height="56" align="center"><img src="https://nidiyan.com/smiley.png" width="56" height="56" alt="" style="display:block;border:0;"></td></tr></table>
 <h1 style="margin:0 0 24px;color:#38291f;font:normal 40px/1.12 Georgia,serif;letter-spacing:-1px;">Hey, glad you're here :)</h1>
-<p style="margin:0 0 16px;color:#38291f;font:18px/1.7 Georgia,serif;">I write to process what I'm feeling, talk through my struggles, and share my faith. Thanks for wanting to read along.</p>
+<p style="margin:0 0 16px;color:#38291f;font:18px/1.7 Georgia,serif;">Can't wait for you to read my writing.</p>
 <p style="margin:0 0 24px;color:#756457;font:16px/1.7 Arial,sans-serif;">Click below to confirm your email. Opening this link adds you to the list for new posts. That's all you need to do.</p>
 <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="#98402d"><a href="${escape(confirm)}" style="display:inline-block;padding:14px 24px;border:1px solid #98402d;color:#fffaf1;font:bold 16px/1.4 Arial,sans-serif;text-decoration:none;">Yes, keep me posted</a></td></tr></table>
 <p style="margin:24px 0 0;color:#756457;font:13px/1.7 Arial,sans-serif;">This link expires in 24 hours. If you didn't ask for this email, you can ignore it. You won't be added unless you open the confirmation link.</p>
