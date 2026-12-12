@@ -22,12 +22,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: infra/email/app/package-lock.json
       - name: Install email dependencies
+        if: vars.POST_ANNOUNCEMENTS_ENABLED == 'true'
         run: npm ci --prefix infra/email/app --ignore-scripts
       - name: Announce newly published posts
-        run: node infra/email/announce.js
+        run: node infra/email/app/announce.js
         env:
           POST_ANNOUNCEMENTS_ENABLED: ${{ vars.POST_ANNOUNCEMENTS_ENABLED }}
           AzureWebJobsStorage: ${{ secrets.ANNOUNCEMENT_STORAGE_CONNECTION_STRING }}

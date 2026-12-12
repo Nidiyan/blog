@@ -57,33 +57,29 @@ and unsubscribe available. It does not stop every Azure charge.
 ## Post-announcement flow
 
 Implemented in `.github/workflows/post-announcements.yml`,
-`infra/email/announce.js`, and `infra/email/app/src/announcements.js`;
+`infra/email/app/announce.js`, and `infra/email/app/src/announcements.js`;
 disabled until configured. See the
 [setup and recovery guide](../../infra/email/README.md#new-post-announcements).
 
 ```text
 Push to main touching public/posts/** -> select added HTML posts (not edits)
   -> dry run by default OR wait for exact published HTML
-  -> private campaign cutoff/content fingerprint -> atomic delivery claims
+  -> fixed recipient cutoff -> atomic delivery claims
   -> recheck active status -> individual recipient emails through ACS
   -> accepted/skipped ledger; uncertain claims require operator reconciliation
 ```
 
-Campaign partitions hash canonical post URLs; delivery rows use subscriber
-hashes. Reruns skip accepted/skipped deliveries, and ambiguous `sending` claims
-are never automatically retried. This avoids ordinary rerun duplicates, not an
-exactly-once inbox guarantee. Each run accepts at most 100 emails per post;
-larger campaigns require rerunning to continue. Claims/cohort state survive
-runner failure. Table Storage is shared with the existing Function and needs
-private backups; it is not an anonymous ledger.
+The existing Table Storage holds the cutoff and subscriber-hash delivery rows;
+no new service is introduced. Reruns skip accepted/skipped deliveries and exclude
+later signups. Uncertain `sending` claims require private operator reconciliation,
+not automatic retries. This avoids ordinary duplicates, not an exactly-once
+inbox guarantee. Sending is sequential, with SDK/workflow timeouts rather than an
+arbitrary recipient ceiling.
 
-The Function accepts announcement-specific HMAC unsubscribe tokens using the
-existing private unsubscribe-token hash as the key. Old links remain valid and
-unsubscribe still requires an explicit POST. No subscriber tokens or addresses
-are written to Actions logs. Environment settings/secrets and trusted `main`
-changes control sending; signup's pause flag is independent. There is no manual
-arbitrary-post trigger, queue worker, automatic uncertain-send reconciliation,
-delivery-event ingestion, or bounce suppression in this initial implementation.
+Announcement HMAC unsubscribe links use existing private token hashes; old links
+remain valid and cancellation still requires a POST. Environment settings control
+sending independently of signup. Queues, delivery events, bounce suppression,
+monitoring alerts, and backups remain future work.
 
 ## Cost model
 

@@ -28,13 +28,11 @@ async function sendAnnouncement({ post, table, sender, senderAddress, publicBase
     || base.pathname !== '/') throw failure('InvalidPublicBaseUrl');
   if (!normalizeEmail(senderAddress)) throw failure('InvalidSenderAddress');
   const partitionKey = `post-${hash(post.url)}`;
-  const fingerprint = hash(post.html);
   await createOnce(table, {
-    partitionKey, rowKey: 'campaign', fingerprint, createdAt: Date.now()
+    partitionKey, rowKey: 'campaign', createdAt: Date.now()
   });
   const campaign = await table.getEntity(partitionKey, 'campaign');
-  if (campaign.fingerprint !== fingerprint) throw failure('CampaignContentChanged');
-  const counts = { accepted: 0, skipped: 0, previouslyAccepted: 0 };
+  const counts = { accepted: 0, skipped: 0 };
   let blocked = 0;
   for await (const candidate of table.listEntities({
     queryOptions: { filter: "PartitionKey eq 'subscriber' and status eq 'active'" }
@@ -42,12 +40,10 @@ async function sendAnnouncement({ post, table, sender, senderAddress, publicBase
     if (candidate.confirmedAt > campaign.createdAt) continue;
     const previous = await find(table, partitionKey, candidate.rowKey);
     if (previous) {
-      if (previous.status === 'accepted') counts.previouslyAccepted++;
-      else if (previous.status === 'skipped') counts.skipped++;
+      if (['accepted', 'skipped'].includes(previous.status)) counts.skipped++;
       else blocked++;
       continue;
     }
-    if (counts.accepted >= 100) throw failure('CampaignRunLimitReached');
     const claimed = await createOnce(table, {
       partitionKey, rowKey: candidate.rowKey, status: 'sending', claimedAt: Date.now()
     });

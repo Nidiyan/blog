@@ -1,10 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = require('node:fs');
+const { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
-const { addedPosts, readPost, waitForPublication } = require('../../announce');
+const { addedPosts, readPost, waitForPublication } = require('../announce');
 const { sendAnnouncement } = require('../src/announcements');
 const { hash, validAnnouncementToken } = require('../src/security');
 
@@ -94,7 +94,9 @@ test('git selection includes all additions in a multi-commit push, not edits, de
   assert.throws(() => addedPosts('--bad', after, git), /InvalidCommitRange/);
   const eventPath = join(directory, 'event.json');
   writeFileSync(eventPath, JSON.stringify({ before, after }));
-  const output = execFileSync(process.execPath, [join(__dirname, '../../announce.js')], {
+  const runnerPath = join(directory, 'announce.js');
+  writeFileSync(runnerPath, readFileSync(join(__dirname, '../announce.js')));
+  const output = execFileSync(process.execPath, [runnerPath], {
     cwd: directory, encoding: 'utf8',
     env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: 'push', GITHUB_EVENT_PATH: eventPath }
   });
@@ -118,19 +120,32 @@ test('publication gate waits for the exact committed page and fails when deploym
   let sleeps = 0;
   await waitForPublication(post, {
     async fetchPage(url, options) {
-      assert.equal(options.redirect, 'error');
+      assert.equal(options.redirect, 'follow');
       assert.ok(url.searchParams.has('announcement-check'));
       calls++;
-      return { ok: calls > 1, async text() { return post.html; } };
+      return { ok: calls > 1, url: post.url, async text() { return post.html; } };
     },
     async sleep() { sleeps++; }, attempts: 3
   });
   assert.equal(calls, 2);
   assert.equal(sleeps, 1);
   await assert.rejects(waitForPublication(post, {
-    async fetchPage() { return { ok: true, async text() { return 'old page'; } }; },
+    async fetchPage() { return { ok: true, url: post.url, async text() { return 'old page'; } }; },
     async sleep() {}, attempts: 2
   }), /PostNotPublished/);
+});
+
+test('publication permits same-site pretty URLs but rejects redirects to other pages or hosts', async () => {
+  await waitForPublication(post, {
+    async fetchPage() {
+      return { ok: true, url: 'https://nidiyan.com/posts/new', async text() { return post.html; } };
+    }, attempts: 1
+  });
+  for (const url of ['https://evil.example/posts/new', 'https://nidiyan.com/about.html']) {
+    await assert.rejects(waitForPublication(post, {
+      async fetchPage() { return { ok: true, url, async text() { return post.html; } }; }, attempts: 1
+    }), /UnexpectedPostRedirect/);
+  }
 });
 
 test('only the active cohort receives individual emails, and reruns do not resend or add new signups', async () => {
@@ -138,16 +153,15 @@ test('only the active cohort receives individual emails, and reruns do not resen
   const active = await f.subscriber('active@example.com');
   await f.subscriber('pending@example.com', 'pending');
   await f.subscriber('left@example.com', 'unsubscribed');
-  assert.deepEqual(await sendAnnouncement(f.options), { accepted: 1, skipped: 0, previouslyAccepted: 0 });
+  assert.deepEqual(await sendAnnouncement(f.options), { accepted: 1, skipped: 0 });
   assert.equal(f.messages.length, 1);
   assert.deepEqual(f.messages[0].recipients, { to: [{ address: active.email }] });
   const link = new URL(f.messages[0].content.plainText.match(/Stop emails: (\S+)/)[1]);
   assert.equal(link.searchParams.get('id'), active.rowKey);
   assert.equal(validAnnouncementToken(active.unsubscribeHash, active.rowKey, link.searchParams.get('token')), true);
   await f.subscriber('later@example.com', 'active', Date.now() + 1000);
-  assert.deepEqual(await sendAnnouncement(f.options), { accepted: 0, skipped: 0, previouslyAccepted: 1 });
+  assert.deepEqual(await sendAnnouncement(f.options), { accepted: 0, skipped: 1 });
   assert.equal(f.messages.length, 1);
-  await assert.rejects(sendAnnouncement({ ...f.options, post: { ...post, html: post.html + 'edited' } }), /CampaignContentChanged/);
 });
 
 test('a subscriber leaving after enumeration is skipped by the immediate consent recheck', async t => {
@@ -158,7 +172,7 @@ test('a subscriber leaving after enumeration is skipped by the immediate consent
     const entity = await get(partition, id);
     return partition === 'subscriber' ? { ...entity, status: 'unsubscribed' } : entity;
   });
-  assert.deepEqual(await sendAnnouncement(f.options), { accepted: 0, skipped: 1, previouslyAccepted: 0 });
+  assert.deepEqual(await sendAnnouncement(f.options), { accepted: 0, skipped: 1 });
   assert.equal(f.messages.length, 0);
   assert.equal(f.rows.get(`post-${hash(post.url)}/${reader.rowKey}`).status, 'skipped');
 });
@@ -216,11 +230,10 @@ test('concurrent campaign attempts cannot send the same delivery twice', async (
   assert.equal(f.messages.length, 1);
 });
 
-test('per-run send cap stops explicitly and a rerun safely continues unclaimed recipients', async () => {
+test('all eligible recipients are sent without an arbitrary 100-email cutoff', async () => {
   const f = fixture();
   for (let index = 0; index < 101; index++) await f.subscriber(`reader${index}@example.com`);
-  await assert.rejects(sendAnnouncement(f.options), /CampaignRunLimitReached/);
-  assert.equal(f.messages.length, 100);
-  assert.deepEqual(await sendAnnouncement(f.options), { accepted: 1, skipped: 0, previouslyAccepted: 100 });
+  assert.deepEqual(await sendAnnouncement(f.options), { accepted: 101, skipped: 0 });
+  assert.deepEqual(await sendAnnouncement(f.options), { accepted: 0, skipped: 101 });
   assert.equal(f.messages.length, 101);
 });
