@@ -62,7 +62,13 @@ The [Azure email setup guide](infra/email/README.md) includes a two-stage setup
 script and an on-site signup form backed by a Function with email confirmation
 and unsubscribe.
 Setup is manual and signup defaults to disabled; merging does not deploy email
-resources. Post announcements and delivery monitoring are follow-up work.
+resources. A [post-announcement workflow](.github/workflows/post-announcements.yml)
+runs only for changes under `public/posts/` on `main`. It selects newly added
+post pages, waits for their exact content to appear on Cloudflare Pages, and
+sends individual emails to confirmed subscribers with a durable rerun ledger.
+It defaults to a credential-free dry run; see the
+[announcement configuration and recovery guide](infra/email/README.md#new-post-announcements)
+before enabling it. Delivery monitoring remains follow-up work.
 The subscription backend remains on Azure, independent of website hosting.
 
 Reader-facing signup uses **From Nidiyan**, with "Keep me posted" and
@@ -77,4 +83,4 @@ and posts. Signup, backend pages, and email use a slightly bold italic serif
 `infra/email/app/src/presentation.js`. Both require a separate backend deployment.
 
 See the [email architecture and cost design](arch-designs/email/README.md) for
-the current flow, planned announcements, cost estimates, and operational tradeoffs.
+the current flow, announcement safeguards, cost estimates, and operational tradeoffs.

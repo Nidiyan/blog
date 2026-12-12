@@ -1,0 +1,35 @@
+name: Post announcements
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/posts/**'
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: post-announcements
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install email dependencies
+        if: vars.POST_ANNOUNCEMENTS_ENABLED == 'true'
+        run: npm ci --prefix infra/email/app --ignore-scripts
+      - name: Announce newly published posts
+        run: node infra/email/app/announce.js
+        env:
+          POST_ANNOUNCEMENTS_ENABLED: ${{ vars.POST_ANNOUNCEMENTS_ENABLED }}
+          AzureWebJobsStorage: ${{ secrets.ANNOUNCEMENT_STORAGE_CONNECTION_STRING }}
+          EMAIL_CONNECTION_STRING: ${{ secrets.ANNOUNCEMENT_EMAIL_CONNECTION_STRING }}
+          EMAIL_SENDER: ${{ vars.ANNOUNCEMENT_EMAIL_SENDER }}
+          PUBLIC_BASE_URL: ${{ vars.ANNOUNCEMENT_PUBLIC_BASE_URL }}

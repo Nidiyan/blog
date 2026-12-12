@@ -2,11 +2,12 @@
 
 Status: an initial setup script and subscription Function are implemented.
 Nothing is deployed by committing or merging this folder. The detailed plan
-below also includes future announcement/delivery features not yet implemented.
+below also includes future delivery features not yet implemented. The
+post-announcement workflow defaults to dry-run mode and needs separate setup.
 
 ## Folder map and recovery
 
-For the implemented flow, planned announcements, and cost model, see the
+For the implemented flow, announcement safeguards, and cost model, see the
 [email architecture design](../../arch-designs/email/README.md).
 
 | Path | Responsibility |
@@ -15,6 +16,8 @@ For the implemented flow, planned announcements, and cost model, see the
 | `config.example.sh` | Non-secret deployment settings to copy and fill in outside the checkout. |
 | `app/` | Function source, pinned dependency lockfile, runtime configuration, and tests. |
 | `app/src/presentation.js` | Styled confirmation email (HTML and plain text) and confirmation/unsubscribe/result pages. Uses inline email styling and a shared smiley image hosted on the blog, with no tracking identifiers. |
+| `app/announce.js` and `app/src/announcements.js` | CI runner and individual emails with a private rerun ledger. |
+| `../../.github/workflows/post-announcements.yml` | Post-folder-only push trigger; dry run unless explicitly enabled. |
 | `../../public/` | Website signup forms and generated public endpoint/site-key configuration. |
 | [RUNBOOK.md](RUNBOOK.md) | Plain-language service flow, safe checks, controlled tests, pause/reopen, and symptom-based triage. |
 | [RECOVERY.md](RECOVERY.md) | Incident triage, code rollback, rebuilding resources, and data-loss limitations. |
@@ -40,14 +43,15 @@ does, the expected HTTP responses and subscriber states, and which checks do not
 prove email delivery.
 
 **Ready in code:** resource setup script, on-site signup forms, bot verification,
-confirmation emails, explicit opt-in, unsubscribe, and confirmation-send limits.
+confirmation emails, explicit opt-in, unsubscribe, confirmation-send limits,
+and a dry-run-by-default post-announcement workflow with a persistent send ledger.
 Local tests use mocked Azure services; they do not prove cloud provisioning or
 email delivery works.
 
-**Not ready for a complete new-post subscription service:** there is no
-announcement sender or publishing integration yet. Enabling signup collects
-confirmed subscribers but does not notify them when posts are published.
-Keep public signup disabled until the intended launch scope is ready.
+**Not enabled in production:** announcements need GitHub environment settings,
+an updated unsubscribe Function deployment, and a controlled delivery test.
+Enabling signup alone does not enable announcements. Keep public signup disabled
+until the intended launch scope is ready.
 
 ### Azure setup and verification (operator)
 
@@ -83,17 +87,67 @@ Monitoring, subscriber-count dashboards, mail-domain checks, and disposable-emai
 blocking have been discussed but are **not implemented** by this script.
 Existing address validation checks syntax; confirmation verifies mailbox access.
 
-### New-post announcements (implementation still required)
+### New-post announcements
 
-- [ ] Add an authenticated, manually triggered campaign flow with a dry run.
-- [ ] Send only to active subscribers, include working unsubscribe links, and
-  check subscription status immediately before sending.
-- [ ] Persist campaign/delivery state, handle uncertain send outcomes and retries,
-  respect provider quotas, and prevent ordinary reruns from duplicating mail.
-- [ ] Process delivery reports and permanently suppress invalid recipients.
-- [ ] Test an operator-only announcement end to end before opening public signup.
-- [ ] Optionally automate campaigns after successful website deployment; do not
-  announce edits, styling changes, or the pre-existing post archive.
+`.github/workflows/post-announcements.yml` runs on `main` pushes touching
+**`public/posts/**`**. The runner selects newly added HTML posts across the
+whole push; edits, deletions, and detected renames do not send. Substantially
+rewriting and renaming a post together can look like an addition to Git.
+The existing archive is not announced by the initial workflow merge.
+
+`app/announce.js` reads each post's title, description, and canonical URL.
+Before sending, it waits for the exact committed HTML to be published, allowing
+same-site `.html` to extensionless redirects. HTTP errors or stale content get
+a bounded wait (40 attempts, 15-second request timeouts and polling intervals);
+transport failures or unexpected redirects fail without sending. No separate
+post manifest, deployment service, or queue is needed.
+
+**Default: dry run.** Unless `POST_ANNOUNCEMENTS_ENABLED` is exactly `true`,
+the job only lists post URLs. It needs no Azure credentials or SDK installation
+and does not read subscribers or write state.
+
+Create the GitHub environment **`post-announcements`**, restrict it to `main`,
+optionally require reviewer approval, and configure:
+
+| Kind | Name | Value |
+| --- | --- | --- |
+| Secret | `ANNOUNCEMENT_STORAGE_CONNECTION_STRING` | Connection string for the existing private `Subscribers` table's account (same data as Function `AzureWebJobsStorage`). |
+| Secret | `ANNOUNCEMENT_EMAIL_CONNECTION_STRING` | Existing ACS Email connection string (same service as Function `EMAIL_CONNECTION_STRING`). |
+| Variable | `ANNOUNCEMENT_EMAIL_SENDER` | Verified sender address, matching Function `EMAIL_SENDER`. |
+| Variable | `ANNOUNCEMENT_PUBLIC_BASE_URL` | Function HTTPS origin, matching Function `PUBLIC_BASE_URL`, with no path/query. |
+| Variable | `POST_ANNOUNCEMENTS_ENABLED` | Set to `true` only after backend deployment and a controlled test plan; unset/`false` pauses sends. |
+
+**Deploy the updated Function before enabling sends.** Announcement unsubscribe
+links use HMAC tokens derived from the existing private unsubscribe hashes.
+Old links remain valid, unsubscribe still requires a button press, and no new
+signing secret is needed. Re-signup invalidates old announcement links.
+Use the existing deployment procedure; `setup.sh redeploy` leaves signup paused.
+Keep connection strings out of source, logs, and public configuration.
+
+The existing `Subscribers` table holds one `post-<hash of canonical URL>`
+partition per post. A `campaign` row fixes the first live run's recipient cutoff
+so reruns do not email later signups. Subscriber-hash delivery rows are claimed
+as `sending`, then become `accepted` or `skipped`. Active status is checked again
+immediately before sending. Each email has one recipient, HTML/plain text, the
+post link, and "Stop emails". An in-flight email cannot be recalled.
+
+**Recovery:** use the original push run's **Re-run jobs** action. Accepted/skipped
+deliveries are not resent, including during concurrent runs. An uncertain send
+or failed ledger update leaves a `sending` claim; reruns report
+`CampaignNeedsReconciliation`. Reconcile privately against ACS activity:
+mark proven acceptance `accepted`, or remove only a claim proven not to have
+sent. Leave uncertain claims intact. Do not reset the cutoff or delete the
+ledger to force sends. This prioritizes avoiding duplicates, not guaranteed
+exactly-once inbox delivery. An older run whose live HTML has changed fails the
+publication check.
+
+There is no arbitrary recipient ceiling or manual post-send trigger. Sending
+is sequential and bounded by SDK timeouts and the workflow timeout; verify ACS
+quotas and test with an operator-only list before enabling. Set the enable
+variable to `false` to pause new runs; cancel an in-progress run and reconcile
+its in-flight claim if necessary. `SIGNUP_ENABLED=false` does not pause sending.
+Delivery reports, bounce suppression, monitoring alerts, and backups remain
+follow-up work; no Azure resources are provisioned by this workflow.
 
 Changes merged to `main` deploy the static website through Cloudflare Pages, but
 does **not** create email resources or deploy the subscription backend.
@@ -277,8 +331,9 @@ Failed sends consume a slot; users must wait for the cooldown before retrying.
 Failures return an explicit error and log only error code/status, not addresses.
 The daily counter is conservative under concurrent requests.
 
-**Initial-version limitations:** no post-announcement sending, delivery-event
-processing, automatic pending-record cleanup, or monitoring alerts yet.
+**Initial-version limitations:** post-announcement sending is disabled until
+configured; delivery-event processing, automatic pending-record cleanup, and
+monitoring alerts are not implemented yet.
 Unconfirmed records and unsubscribe records currently remain until an operator
 removes them. Establish retention and privacy policies before broad rollout.
 The script uses Azure-managed connection strings in Function settings, not
@@ -393,19 +448,17 @@ bot challenge is used, document it in the site's privacy notice.
 
 ## Publishing integration
 
-Start with an authenticated, manually dispatched workflow accepting a stable
-post ID. The backend must resolve that ID against the published post manifest,
-not accept arbitrary email bodies or URLs. A dry run should report counts and
-the post URL without sending or exposing subscriber addresses.
+The implemented entry point is the post-folder-only GitHub Actions push
+workflow described above. It resolves email content from checked-in post
+metadata, verifies the live page, and defaults to a dry run. Existing posts,
+edits, CSS changes, and successful reruns do not create new announcements.
+The private Table ledger, rather than the git diff alone, protects reruns.
 
-Later, automatically enqueue only newly published post IDs after the existing
-site deployment succeeds and the post is reachable. Bootstrap existing posts
-as already published so the first run does not announce the archive. Edits,
-CSS changes, and workflow reruns must not create new campaigns.
-
-Keep a campaign ledger in Table Storage rather than relying solely on git
-diffs, which do not cover missed deployments or workflow retries reliably.
-Enforce a global sending pause and per-campaign cap in the backend.
+Future queue-based sending should preserve stable post/subscriber identifiers,
+the publication check, independent pause control, and bounded send attempts.
+If an operator-only arbitrary-post trigger is introduced later, authenticate it
+and resolve its post ID against trusted published content; do not accept
+arbitrary email bodies or URLs from the caller.
 
 ## Rollout checks
 
@@ -503,8 +556,8 @@ At 0.2 MB per email, each recipient-email costs approximately $0.000274:
 | 1,000 subscribers, four posts | 4,000 | $1.10 |
 | 10,000 subscribers, four posts | 40,000 | $10.96 |
 
-The post examples describe future announcement sending, which is not yet
-implemented, and exclude confirmations, compute, storage, and other services.
+The post examples describe announcement sending once enabled, and exclude
+confirmations, compute, storage, and other services.
 The current 50-confirmation-attempts/day guard allows at most 1,550 attempts in
 a 31-day month: about $0.42 in email charges at the assumed message size.
 That guard does not cap requests, Function execution, storage, or future
