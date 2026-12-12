@@ -3,12 +3,16 @@ const assert = require('node:assert/strict');
 const { app } = require('@azure/functions');
 const { TableClient } = require('@azure/data-tables');
 const { EmailClient } = require('@azure/communication-email');
+const { announcementToken } = require('../src/security');
 
 let handler;
 const register = app.http;
+const registerTimer = app.timer;
 app.http = (_name, options) => { handler = options.handler; };
+app.timer = () => {};
 require('../src/index');
 app.http = register;
+app.timer = registerTimer;
 
 test('signup confirms on email link GET while unsubscribe and cancellation require POST', async t => {
   const rows = new Map();
@@ -89,6 +93,12 @@ test('signup confirms on email link GET while unsubscribe and cancellation requi
   assert.equal(rows.get(`subscriber/${id}`).status, 'active');
   assert.equal(rows.get(`subscriber/${id}`).confirmationHash, '');
   assert.equal(typeof rows.get(`subscriber/${id}`).confirmedAt, 'number');
+  const announcement = new URLSearchParams({
+    id, token: announcementToken(rows.get(`subscriber/${id}`).unsubscribeHash, id)
+  });
+  assert.equal((await handler(request('confirm', 'GET', announcement.toString()), context)).status, 400);
+  const forged = new URLSearchParams({ id, token: '0'.repeat(64) });
+  assert.equal((await handler(request('unsubscribe', 'GET', forged.toString()), context)).status, 400);
   assert.equal((await handler(request('confirm', 'GET', confirm.search), context)).status, 400);
   assert.equal((await handler(request('confirm', 'POST', confirm.search), context)).status, 400);
   const unsubscribePage = await handler(request('unsubscribe', 'GET', unsubscribe.search), context);
@@ -96,11 +106,14 @@ test('signup confirms on email link GET while unsubscribe and cancellation requi
   assert.match(unsubscribePage.body, /<h1>Want to stop the emails\?<\/h1>/);
   assert.match(unsubscribePage.body, /<form method="post"><button type="submit">Stop emails<\/button><\/form>/);
   assert.equal(rows.get(`subscriber/${id}`).status, 'active');
-  const leftPage = await handler(request('unsubscribe', 'POST', unsubscribe.search), context);
+  assert.equal((await handler(request('unsubscribe', 'GET', announcement.toString()), context)).status, 200);
+  assert.equal(rows.get(`subscriber/${id}`).status, 'active');
+  const leftPage = await handler(request('unsubscribe', 'POST', announcement.toString()), context);
   assert.equal(leftPage.status, 200);
   assert.match(leftPage.body, /<h1>No more emails\.<\/h1>/);
   assert.match(leftPage.body, /<p>Miss you already :\(<\/p>/);
   assert.equal(rows.get(`subscriber/${id}`).status, 'unsubscribed');
+  assert.equal((await handler(request('unsubscribe', 'GET', unsubscribe.search), context)).status, 200);
   process.env.SIGNUP_ENABLED = 'true';
   hostname = 'nidiyan.com';
   rows.delete(`subscriber/${id}`);

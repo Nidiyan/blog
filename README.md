@@ -62,7 +62,12 @@ The [Azure email setup guide](infra/email/README.md) includes a two-stage setup
 script and an on-site signup form backed by a Function with email confirmation
 and unsubscribe.
 Setup is manual and signup defaults to disabled; merging does not deploy email
-resources. Post announcements and delivery monitoring are follow-up work.
+resources. This branch includes a **comparison-only Azure timer POC** for
+post announcements; it is disabled by default and is not the recommended
+production approach. See the [POC guide](infra/email/README.md#timer-comparison-poc)
+for archive-baseline behavior, setup, and limitations. The separate CI/CD
+implementation is the preferred event-driven approach. Delivery monitoring
+remains follow-up work.
 The subscription backend remains on Azure, independent of website hosting.
 
 Reader-facing signup uses **From Nidiyan**, with "Keep me posted" and

@@ -16,7 +16,9 @@ correct subscription selected. Do not recreate resources to diagnose a problem.
 | Azure Table Storage | Holds subscriber state and daily confirmation-send counters. | Storage account `nidiyanemailstore`, table `Subscribers` |
 | Azure Communication Services Email | Sends individual confirmation emails from the configured sender. Provider acceptance is not proof of inbox delivery. | Azure email service/domain configuration; received email and headers |
 
-There is **no new-post announcement sender or publishing integration** yet.
+This branch includes a disabled, comparison-only timer POC, not a production
+recommendation. See [the POC guide](README.md#timer-comparison-poc); CI/CD remains
+the preferred approach. Signup's pause flag does not disable the timer.
 No subscriber dashboard, automated monitoring, bounce processing, pending-record
 cleanup, or backup/restore automation is implemented. Signup is not a complete
 newsletter service; keep it paused outside controlled testing until launch.

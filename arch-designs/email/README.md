@@ -17,8 +17,9 @@ and [recovery runbook](../../infra/email/RECOVERY.md).
 
 The operator reported a working paused response after remote-build deployment.
 End-to-end confirmation delivery and disaster recovery still need verification.
-New-post announcements, delivery-event processing, automated backups, and
-monitoring alerts are not implemented.
+This branch includes a disabled, comparison-only timer POC for announcements,
+not the recommended production path. Delivery-event processing, automated
+backups, and monitoring alerts are not implemented.
 
 ## Current email flow
 
@@ -52,7 +53,21 @@ limit of 50 confirmation attempts per UTC day. Failed sends consume a slot.
 `SIGNUP_ENABLED=false` stops new confirmation sends but leaves confirmation
 and unsubscribe available. It does not stop every Azure charge.
 
-## Planned post-announcement flow
+## Timer comparison POC
+
+The alternative in this branch polls the published sitemap every ten minutes,
+baselines existing URLs on first activation, and sends newly discovered posts
+using a durable campaign/delivery ledger. It defaults to disabled and requires
+an isolated Azure deployment. See the
+[POC guide](../../infra/email/README.md#timer-comparison-poc).
+
+This is intentionally not the recommendation: polling adds delay and idle
+executions, depends on sitemap freshness, and has awkward initial-baseline and
+recovery tradeoffs. Prefer the separate post-folder-only CI/CD implementation.
+A deployment-success webhook is another event-driven direction worth considering
+if CI is later ruled out.
+
+## Planned production post-announcement flow
 
 This is a design, not an available feature:
 

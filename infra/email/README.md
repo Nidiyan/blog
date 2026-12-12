@@ -1,8 +1,9 @@
 # Azure email subscriptions: setup plan
 
 Status: an initial setup script and subscription Function are implemented.
-Nothing is deployed by committing or merging this folder. The detailed plan
-below also includes future announcement/delivery features not yet implemented.
+Nothing is deployed by committing or merging this folder. This branch includes
+a disabled-by-default, comparison-only timer POC, not a production recommendation.
+The detailed plan below also includes future delivery features not yet implemented.
 
 ## Folder map and recovery
 
@@ -44,9 +45,9 @@ confirmation emails, explicit opt-in, unsubscribe, and confirmation-send limits.
 Local tests use mocked Azure services; they do not prove cloud provisioning or
 email delivery works.
 
-**Not ready for a complete new-post subscription service:** there is no
-announcement sender or publishing integration yet. Enabling signup collects
-confirmed subscribers but does not notify them when posts are published.
+**Not ready for a complete new-post subscription service:** the timer sender
+is only a disabled comparison POC and has not been deployed. Enabling signup
+alone collects confirmed subscribers but does not notify them when posts publish.
 Keep public signup disabled until the intended launch scope is ready.
 
 ### Azure setup and verification (operator)
@@ -83,7 +84,67 @@ Monitoring, subscriber-count dashboards, mail-domain checks, and disposable-emai
 blocking have been discussed but are **not implemented** by this script.
 Existing address validation checks syntax; confirmation verifies mailbox access.
 
-### New-post announcements (implementation still required)
+### Timer comparison POC
+
+**CI/CD remains the recommendation.** This alternative is isolated in the
+`poc/post-announcements-poller` worktree and deliberately has no GitHub Actions
+announcement workflow. Do not enable both approaches against production.
+
+`app/src/index.js` registers `postPoller`, a monitored Azure timer scheduled
+every ten minutes, without startup execution. `app/src/post-poller.js` fetches
+the live `https://nidiyan.com/sitemap.xml`, selects canonical post URLs, and
+compares them with a private Table Storage discovery cursor. The **first enabled
+run only baselines existing posts**, even if active subscribers exist. Subsequent
+runs fetch newly discovered live pages, validate their metadata/canonical URL,
+and send individual HTML/plain-text emails with unsubscribe links.
+
+The same sender implementation as the CI alternative uses a private
+`post-<hash of canonical URL>` campaign partition and subscriber-hash delivery
+rows in `Subscribers`. It freezes the active-recipient cutoff, claims each
+delivery before calling ACS, rechecks consent, and never automatically resends
+an accepted, skipped, or uncertain claimed delivery. Each post accepts at most
+100 emails per run; the next timer run can continue unclaimed recipients.
+Provider acceptance is not proof of inbox delivery.
+
+The `post-poller/cursor` row stores only public URLs. It advances only after all
+newly discovered campaigns complete. A cursor-write failure can rediscover a post,
+but the shared send ledger prevents ordinary duplicates. Deleted URLs remain
+known so their reappearance does not resend them. A failed/uncertain provider
+request leaves a `sending` claim and requires private operator reconciliation
+against ACS, not a blind retry. Never reset the production cursor or delete
+campaign claims merely to force sending.
+
+Deploy this branch's Function code only to an isolated test Function/account.
+Use the existing `AzureWebJobsStorage`, `EMAIL_CONNECTION_STRING`, `EMAIL_SENDER`,
+and HTTPS-origin `PUBLIC_BASE_URL` settings, with an operator-only subscriber list.
+The updated unsubscribe handler must be deployed with the sender: it accepts
+HMAC tokens derived from the existing private unsubscribe hash, without rotating
+or invalidating old confirmation/cancellation links.
+
+`POST_POLLER_ENABLED` must be exactly `true` to poll/send; it defaults to disabled.
+For a deployed test app, also set `AzureWebJobs.postPoller.Disabled=true` until
+ready, then set it to `false` alongside the enable flag. The application flag
+alone prevents network/sending work but does not prevent timer invocations.
+Neither flag is managed by the setup script. `SIGNUP_ENABLED=false` only pauses
+signup, not the timer. Disable/cancel processing before changing credentials,
+and reconcile any in-flight delivery claim.
+
+**Why this is not recommended:** notification delay is up to the polling interval
+under normal operation and can be longer after failures; there are up to 144
+timer invocations and sitemap requests per day even with no new post; discoveries
+depend on sitemap completeness/freshness rather than an explicit publication
+event; first activation deliberately skips posts published before the baseline;
+and uncertain sends repeatedly fail until reconciled. Missing the baseline row
+after data loss must not be treated as a normal reset. The POC stores the growing
+URL list in one Table property, so it must be redesigned before it approaches
+Azure's property-size limit. There are no bounce handlers, monitoring alerts,
+or backups. Prefer the post-folder-only CI workflow for this repository; a
+deployment-success webhook could be a future event-driven alternative.
+
+No Azure resources, production settings, or subscriber data are changed by
+building this POC locally.
+
+### Production announcements (follow-up work)
 
 - [ ] Add an authenticated, manually triggered campaign flow with a dry run.
 - [ ] Send only to active subscribers, include working unsubscribe links, and
@@ -277,8 +338,9 @@ Failed sends consume a slot; users must wait for the cooldown before retrying.
 Failures return an explicit error and log only error code/status, not addresses.
 The daily counter is conservative under concurrent requests.
 
-**Initial-version limitations:** no post-announcement sending, delivery-event
-processing, automatic pending-record cleanup, or monitoring alerts yet.
+**Initial-version limitations:** announcement sending is only a disabled timer
+POC; delivery-event processing, automatic pending-record cleanup, and monitoring
+alerts are not implemented yet.
 Unconfirmed records and unsubscribe records currently remain until an operator
 removes them. Establish retention and privacy policies before broad rollout.
 The script uses Azure-managed connection strings in Function settings, not

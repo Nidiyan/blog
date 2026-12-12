@@ -48,8 +48,10 @@ Share only HTTP status and sanitized error text when debugging. Never paste
 subscriber addresses, Turnstile response tokens, connection strings, or emailed
 confirmation/unsubscribe URLs into public discussions.
 
-This runbook covers the signup/confirmation/unsubscribe service only. Post
-announcements, dashboards, and monitoring are not implemented yet.
+This runbook covers the signup/confirmation/unsubscribe service only. This branch
+has a disabled comparison-only timer; see [the POC guide](README.md#timer-comparison-poc)
+for discovery-cursor and send-ledger limitations. Dashboards and monitoring are
+not implemented yet.
 Cloudflare Pages website hosting is also outside this folder.
 
 Run commands from the repository root in **Bash**. On macOS, enter `bash`
