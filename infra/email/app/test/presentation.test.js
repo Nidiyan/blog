@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { page, confirmationEmail } = require('../src/presentation');
+const { page, confirmationEmail, announcementEmail } = require('../src/presentation');
 
 test('email preserves plain-text links and escapes attribute values in HTML', () => {
   const confirm = 'https://example.com/api/confirm?id=123&token="><img src=x>';
@@ -42,4 +42,24 @@ test('letter pages preserve private token-page protections and accessible struct
   assert.match(response.body, /<p class="letter-from">From Nidiyan<\/p>/);
   assert.doesNotMatch(response.body, /Thanks for reading|class="signoff"/);
   assert.equal(page('<h1>Try again</h1>', 400).status, 400);
+});
+
+test('post emails include escaped metadata, an individual reading link, and unsubscribe in both formats', () => {
+  const post = {
+    title: 'new & <different>', description: '"Hello" <script>alert(1)</script>',
+    url: 'https://nidiyan.com/posts/new.html'
+  };
+  const unsubscribe = 'https://example.com/api/unsubscribe?id=123&token=abc';
+  const content = announcementEmail(post, unsubscribe);
+  assert.equal(content.subject, 'New post: new & <different>');
+  assert.match(content.html, /new &amp; &lt;different&gt;/);
+  assert.doesNotMatch(content.html, /<script>/);
+  assert.match(content.html, /id=123&amp;token=abc/);
+  for (const body of [content.plainText, content.html]) {
+    assert.ok(body.includes(post.url));
+    assert.match(body, /From Nidiyan/);
+    assert.match(body, /Stop emails/);
+  }
+  assert.ok(content.plainText.includes(unsubscribe));
+  assert.match(content.html, /https:\/\/nidiyan.com\/smiley.png/);
 });

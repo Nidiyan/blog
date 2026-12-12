@@ -14,11 +14,13 @@ and [recovery runbook](../../infra/email/RECOVERY.md).
 | Azure Storage | Hold the private `Subscribers` table and Function hosting/deployment data. The script provisions Standard LRS StorageV2. |
 | Email Communication Services | Manage the verified sending domain and sender address. |
 | Azure Communication Services | Send confirmation emails using the linked domain. It does not host a reply inbox. |
+| GitHub Actions | Select newly added posts on `main`, wait for Cloudflare publication, and send announcements using existing Azure SDKs. Defaults to dry run. |
 
 The operator reported a working paused response after remote-build deployment.
 End-to-end confirmation delivery and disaster recovery still need verification.
-New-post announcements, delivery-event processing, automated backups, and
-monitoring alerts are not implemented.
+New-post announcements are implemented but require environment settings and an
+updated backend deployment before enabling. Delivery-event processing, automated
+backups, and monitoring alerts are not implemented.
 
 ## Current email flow
 
@@ -52,22 +54,36 @@ limit of 50 confirmation attempts per UTC day. Failed sends consume a slot.
 `SIGNUP_ENABLED=false` stops new confirmation sends but leaves confirmation
 and unsubscribe available. It does not stop every Azure charge.
 
-## Planned post-announcement flow
+## Post-announcement flow
 
-This is a design, not an available feature:
+Implemented in `.github/workflows/post-announcements.yml`,
+`infra/email/announce.js`, and `infra/email/app/src/announcements.js`;
+disabled until configured. See the
+[setup and recovery guide](../../infra/email/README.md#new-post-announcements).
 
 ```text
-Published post -> authenticated manual campaign trigger -> dry run
-               -> campaign ledger and queued deliveries
-               -> recheck active status -> individual recipient emails
-               -> delivery events -> delivery state and bounce suppression
+Push to main touching public/posts/** -> select added HTML posts (not edits)
+  -> dry run by default OR wait for exact published HTML
+  -> private campaign cutoff/content fingerprint -> atomic delivery claims
+  -> recheck active status -> individual recipient emails through ACS
+  -> accepted/skipped ledger; uncertain claims require operator reconciliation
 ```
 
-Use stable post/subscriber identifiers to avoid ordinary reruns creating
-duplicate campaigns. Reconcile uncertain provider outcomes instead of blindly
-resending. Include unsubscribe links, check status immediately before sending,
-and keep operator controls authenticated. Automatic sending should only follow
-successful publication of a new post, not edits or deployment reruns.
+Campaign partitions hash canonical post URLs; delivery rows use subscriber
+hashes. Reruns skip accepted/skipped deliveries, and ambiguous `sending` claims
+are never automatically retried. This avoids ordinary rerun duplicates, not an
+exactly-once inbox guarantee. Each run accepts at most 100 emails per post;
+larger campaigns require rerunning to continue. Claims/cohort state survive
+runner failure. Table Storage is shared with the existing Function and needs
+private backups; it is not an anonymous ledger.
+
+The Function accepts announcement-specific HMAC unsubscribe tokens using the
+existing private unsubscribe-token hash as the key. Old links remain valid and
+unsubscribe still requires an explicit POST. No subscriber tokens or addresses
+are written to Actions logs. Environment settings/secrets and trusted `main`
+changes control sending; signup's pause flag is independent. There is no manual
+arbitrary-post trigger, queue worker, automatic uncertain-send reconciliation,
+delivery-event ingestion, or bounce suppression in this initial implementation.
 
 ## Cost model
 

@@ -64,4 +64,21 @@ function confirmationEmail(confirm, unsubscribe) {
   };
 }
 
-module.exports = { page, confirmationEmail };
+function announcementEmail(post, unsubscribe) {
+  return {
+    subject: `New post: ${post.title}`,
+    plainText: `From Nidiyan\n\nI wrote something new: ${post.title}\n\n${post.description}\n\nRead the post: ${post.url}\n\nStop emails: ${unsubscribe}`,
+    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escape(post.title)}</title></head>
+<body style="margin:0;padding:32px 16px;background:#f7efe1;color:#38291f;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center">
+<table role="presentation" width="560" cellspacing="0" cellpadding="0" style="width:100%;max-width:560px;"><tr><td style="padding:32px 24px;background:#fffaf1;border:1px solid #d8c8b3;border-top:4px solid #98402d;">
+<table role="presentation" width="100%"><tr><td style="font:italic 600 22px Georgia,serif;">From Nidiyan</td><td align="right"><img src="https://nidiyan.com/smiley.png" width="56" height="56" alt="" style="display:block;border:0;"></td></tr></table>
+<h1 style="font:normal 36px Georgia,serif;">${escape(post.title)}</h1>
+<p style="font:18px/1.7 Georgia,serif;">${escape(post.description)}</p>
+<p><a href="${escape(post.url)}" style="color:#98402d;font:bold 16px Arial,sans-serif;">Read the post</a></p>
+</td></tr><tr><td style="padding:24px 0;font:13px/1.7 Arial,sans-serif;"><a href="${escape(unsubscribe)}" style="color:#756457;">Stop emails</a>. You can still read the blog any time.</td></tr></table>
+</td></tr></table></body></html>`
+  };
+}
+
+module.exports = { page, confirmationEmail, announcementEmail };
