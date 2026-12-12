@@ -79,6 +79,8 @@ test('signup is hosted on the blog and disabled until configured', () => {
   assert.match(html, /type="email"[^>]+disabled/);
   assert.match(html, /<button[^>]+disabled/);
   assert.match(html, /role="status"/);
+  assert.match(html, /<span class="letter-from">From Nidiyan<\/span>/);
+  assert.doesNotMatch(html, /Thanks for reading|letter-signoff|Letters from Nidiyan/);
   const config = readFileSync(path.join(publicDir, 'subscription-config.js'), 'utf8');
   assert.doesNotMatch(config, /SECRET|CONNECTION_STRING/);
 });

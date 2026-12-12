@@ -65,13 +65,14 @@ Setup is manual and signup defaults to disabled; merging does not deploy email
 resources. Post announcements and delivery monitoring are follow-up work.
 The subscription backend remains on Azure, independent of website hosting.
 
-Reader-facing signup uses **Letters from Nidiyan**, with "Keep me posted" and
+Reader-facing signup uses **From Nidiyan**, with "Keep me posted" and
 "Stop emails" actions rather than subscription language. The signup,
 confirmation, and leave-list pages share a warm stationery design with the
 confirmation email (HTML and plain text). Opening the emailed confirmation link
 activates signup immediately; cancellation/unsubscribe still requires a button
 on the linked page. The copy follows the conversational tone of the About page
-and posts, with a simple "Thanks for reading" signoff. Backend page copy lives in
+and posts. Signup, backend pages, and email use a slightly bold italic serif
+"From Nidiyan" label instead of a separate closing signoff. Backend page copy lives in
 `infra/email/app/src/index.js`; shared page and email templates live in
 `infra/email/app/src/presentation.js`. Both require a separate backend deployment.
 

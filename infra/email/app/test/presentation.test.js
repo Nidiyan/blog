@@ -18,6 +18,8 @@ test('email preserves plain-text links and escapes attribute values in HTML', ()
 test('email explains the confirmation step and cancellation in both formats without subscription language', () => {
   const content = confirmationEmail('https://example.com/confirm', 'https://example.com/leave');
   for (const body of [content.plainText, content.html.replace(/<[^>]*>/g, '')]) {
+    assert.match(body, /From Nidiyan/);
+    assert.doesNotMatch(body, /Letters from Nidiyan|Thanks for reading/);
     assert.match(body, /Yes, keep me posted/);
     assert.match(body, /24 hours/);
     assert.match(body, /Opening this link adds you to the list for new posts/);
@@ -37,5 +39,7 @@ test('letter pages preserve private token-page protections and accessible struct
   assert.match(response.body, /href="#main"/);
   assert.match(response.body, /<main id="main"/);
   assert.match(response.body, /<title>Letters - Nidiyan<\/title>/);
+  assert.match(response.body, /<p class="letter-from">From Nidiyan<\/p>/);
+  assert.doesNotMatch(response.body, /Thanks for reading|class="signoff"/);
   assert.equal(page('<h1>Try again</h1>', 400).status, 400);
 });

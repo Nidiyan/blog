@@ -138,7 +138,8 @@ h3 { font-size: 1.9rem; letter-spacing: -0.03em; }
   background: var(--surface);
   box-shadow: 7px 7px 0 var(--paper), 8px 8px 0 var(--line);
 }
-.letter-meta { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 2rem; color: var(--muted); font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase; }
+.letter-meta { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 2rem; }
+.letter-from { color: var(--ink); font: italic 600 22px/1.6 Georgia, serif; }
 .letter-stamp { display: grid; place-items: center; flex-shrink: 0; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--cream); }
 .letter-stamp img { width: 40px; height: 40px; }
 .subscription-panel h2 { margin: 0 0 1rem; font-size: 2.1rem; }
@@ -153,8 +154,6 @@ h3 { font-size: 1.9rem; letter-spacing: -0.03em; }
 .subscription-panel [role="status"] { margin: 1rem 0 0; font-size: 0.9rem; }
 .subscription-panel [role="status"]:empty { display: none; }
 .subscription-note { margin: 1rem 0 0; color: var(--muted); font-size: 0.8rem; }
-.letter-signoff { margin: 2rem 0 0; padding-top: 1.5rem; border-top: 1px dashed var(--line); color: var(--muted); font-size: 0.85rem; }
-.letter-signoff span { display: inline-block; margin-top: 0.35rem; color: var(--ink); font: italic 1.5rem Georgia, serif; }
 .visually-hidden {
   position: absolute;
   width: 1px;
