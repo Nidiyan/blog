@@ -127,7 +127,7 @@ async function changeStatus(request, action) {
   }, 'Merge', { etag: entity.etag });
   return page(confirming
     ? '<h1>You\'re on the list.</h1><p class="copy">Your email is confirmed. I\'ll send you new posts when I write them. I don\'t know where this blog will go, but I\'m glad you\'re here :)</p><p><a href="https://nidiyan.com/posts.html">Read a few posts</a></p>'
-    : '<h1>No more emails.</h1><p class="copy">You\'re off the list and won\'t get notified anymore. I\'m grateful you read some of my posts and hopefully you\'ll come back.</p><p>Miss you already :(</p>');
+    : '<h1>No more emails.</h1><p class="copy">You\'re off the list and won\'t get notified anymore. I\'m grateful you read some of my posts and hopefully you\'ll come back!</p><p>Miss you already :(</p>');
 }
 
 app.http('subscriptions', {

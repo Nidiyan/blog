@@ -43,7 +43,7 @@ button:hover{background:#7f3425}a:focus-visible,button:focus-visible{outline:3px
 function confirmationEmail(confirm, unsubscribe) {
   return {
     subject: 'One quick step to get new posts',
-    plainText: `From Nidiyan\n\nHey!\n\nI'm really happy you're here and excited to share with you!\nClick the "Keep me posted" button to confirm your email and you'll be good to go!\n${confirm}\n\nThis link expires in 24 hours. If you didn't ask for this email, you can ignore it. You won't be added unless you open the confirmation link.\n\nCancel this request or stop emails: ${unsubscribe}`,
+    plainText: `From Nidiyan\n\nHey!\n\nI'm really happy you're here and I'm super super excited to share with you :)\nClick the "Keep me posted" button to confirm your email and you'll be good to go!\n${confirm}\n\nThis link expires in 24 hours. If you didn't ask for this email, you can ignore it. You won't be added unless you open the confirmation link.\n\nCancel this request or stop emails: ${unsubscribe}`,
     html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>One quick step to get new posts</title></head>
 <body style="margin:0;padding:0;background-color:#f7efe1;color:#38291f;">
 <div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;mso-hide:all;">Confirm your email and I'll send you new posts when I write them.</div>
@@ -53,7 +53,7 @@ function confirmationEmail(confirm, unsubscribe) {
 <tr><td style="padding:32px 24px;background-color:#fffaf1;border:1px solid #d8c8b3;border-top:4px solid #98402d;">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:32px;"><tr><td style="color:#38291f;font:italic 600 22px/1.6 Georgia,serif;">From Nidiyan</td><td width="56" height="56" align="center"><img src="https://nidiyan.com/smiley.png" width="56" height="56" alt="" style="display:block;border:0;"></td></tr></table>
 <h1 style="margin:0 0 24px;color:#38291f;font:normal 40px/1.12 Georgia,serif;letter-spacing:-1px;">Hey!</h1>
-<p style="margin:0 0 16px;color:#38291f;font:18px/1.7 Georgia,serif;">I'm really happy you're here and excited to share with you!</p>
+<p style="margin:0 0 16px;color:#38291f;font:18px/1.7 Georgia,serif;">I'm really happy you're here and I'm super super excited to share with you :)</p>
 <p style="margin:0 0 24px;color:#756457;font:16px/1.7 Arial,sans-serif;">Click the "Keep me posted" button to confirm your email and you'll be good to go!</p>
 <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr><td bgcolor="#98402d"><a href="${escape(confirm)}" style="display:inline-block;padding:14px 24px;border:1px solid #98402d;color:#fffaf1;font:bold 16px/1.4 Arial,sans-serif;text-decoration:none;">Keep me posted</a></td></tr></table>
 <p style="margin:24px 0 0;color:#756457;font:13px/1.7 Arial,sans-serif;">This link expires in 24 hours. If you didn't ask for this email, you can ignore it. You won't be added unless you open the confirmation link.</p>
