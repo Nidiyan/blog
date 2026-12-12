@@ -79,6 +79,8 @@ test('signup is hosted on the blog and disabled until configured', () => {
   assert.match(html, /type="email"[^>]+disabled/);
   assert.match(html, /<button[^>]+disabled/);
   assert.match(html, /role="status"/);
+  assert.match(html, /<span class="letter-from">From Nidiyan<\/span>/);
+  assert.doesNotMatch(html, /Thanks for reading|letter-signoff|Letters from Nidiyan/);
   const config = readFileSync(path.join(publicDir, 'subscription-config.js'), 'utf8');
   assert.doesNotMatch(config, /SECRET|CONNECTION_STRING/);
 });
@@ -150,7 +152,7 @@ test('signup runs hidden bot protection only on submit and sends only after veri
 
 test('homepage offers post exploration, signup, and only the latest post', () => {
   const signup = readFileSync(path.join(publicDir, 'subscribe.html'), 'utf8');
-  assert.match(signup, /Get new posts straight to your inbox/);
+  assert.match(signup, /Leave your email, and I'll let you know next time I post!/);
   assert.doesNotMatch(signup, /stored privately in Azure|Cloudflare Turnstile helps/);
   const home = readFileSync(path.join(publicDir, 'index.html'), 'utf8');
   const callout = home.indexOf('<section class="subscription-callout"');
