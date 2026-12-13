@@ -70,7 +70,7 @@ async function main() {
     for (const post of posts) summary(`Would announce: ${post.url}`);
     return;
   }
-  for (const name of ['AzureWebJobsStorage', 'EMAIL_CONNECTION_STRING', 'EMAIL_SENDER', 'PUBLIC_BASE_URL']) {
+  for (const name of ['AzureWebJobsStorage', 'EMAIL_CONNECTION_STRING', 'EMAIL_SENDER', 'PUBLIC_BASE_URL', 'ANNOUNCEMENT_TEST_EMAIL']) {
     if (!process.env[name]) throw failure(`MissingSetting:${name}`);
   }
   const { TableClient } = require('@azure/data-tables');
@@ -81,7 +81,8 @@ async function main() {
   for (const post of posts) {
     await waitForPublication(post);
     const counts = await sendAnnouncement({
-      post, table, sender, senderAddress: process.env.EMAIL_SENDER, publicBaseUrl: process.env.PUBLIC_BASE_URL
+      post, table, sender, senderAddress: process.env.EMAIL_SENDER, publicBaseUrl: process.env.PUBLIC_BASE_URL,
+      testEmail: process.env.ANNOUNCEMENT_TEST_EMAIL
     });
     summary(`${post.url}: ${counts.accepted} accepted, ${counts.skipped} skipped.`);
   }

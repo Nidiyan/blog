@@ -13,7 +13,7 @@ const post = readPost('public/posts/new.html', `<!doctype html>
 <link rel="canonical" href="https://nidiyan.com/posts/new.html">
 <h1>new &amp; different</h1>`);
 
-function fixture() {
+function fixture(testEmail = 'reader@example.com') {
   const rows = new Map();
   const messages = [];
   let version = 0;
@@ -37,9 +37,11 @@ function fixture() {
       rows.set(key(entity.partitionKey, entity.rowKey), { ...previous, ...entity, etag: String(++version) });
     },
     async *listEntities(options) {
-      assert.equal(options.queryOptions.filter, "PartitionKey eq 'subscriber' and status eq 'active'");
+      assert.equal(options.queryOptions.filter,
+        `PartitionKey eq 'subscriber' and RowKey eq '${hash(testEmail.trim().toLowerCase())}' and status eq 'active'`);
       for (const entity of [...rows.values()]) {
-        if (entity.partitionKey === 'subscriber' && entity.status === 'active') yield { ...entity };
+        if (entity.partitionKey === 'subscriber' && entity.rowKey === hash(testEmail.trim().toLowerCase())
+          && entity.status === 'active') yield { ...entity };
       }
     }
   };
@@ -59,7 +61,7 @@ function fixture() {
   }
   return {
     table, sender, rows, messages, subscriber,
-    options: { post, table, sender, senderAddress: 'posts@example.com', publicBaseUrl: 'https://test.azurewebsites.net' }
+    options: { post, table, sender, senderAddress: 'posts@example.com', publicBaseUrl: 'https://test.azurewebsites.net', testEmail }
   };
 }
 
@@ -149,8 +151,9 @@ test('publication permits same-site pretty URLs but rejects redirects to other p
 });
 
 test('only the active cohort receives individual emails, and reruns do not resend or add new signups', async () => {
-  const f = fixture();
+  const f = fixture('active@example.com');
   const active = await f.subscriber('active@example.com');
+  await f.subscriber('other-active@example.com');
   await f.subscriber('pending@example.com', 'pending');
   await f.subscriber('left@example.com', 'unsubscribed');
   assert.deepEqual(await sendAnnouncement(f.options), { accepted: 1, skipped: 0 });
@@ -230,10 +233,31 @@ test('concurrent campaign attempts cannot send the same delivery twice', async (
   assert.equal(f.messages.length, 1);
 });
 
-test('all eligible recipients are sent without an arbitrary 100-email cutoff', async () => {
-  const f = fixture();
+test('only the configured normalized test address is queried and sent among active subscribers', async () => {
+  const f = fixture(' Reader50@Example.com ');
   for (let index = 0; index < 101; index++) await f.subscriber(`reader${index}@example.com`);
-  assert.deepEqual(await sendAnnouncement(f.options), { accepted: 101, skipped: 0 });
-  assert.deepEqual(await sendAnnouncement(f.options), { accepted: 0, skipped: 101 });
-  assert.equal(f.messages.length, 101);
+  assert.deepEqual(await sendAnnouncement(f.options), { accepted: 1, skipped: 0 });
+  assert.deepEqual(f.messages[0].recipients.to, [{ address: 'reader50@example.com' }]);
+  assert.deepEqual(await sendAnnouncement(f.options), { accepted: 0, skipped: 1 });
+  assert.equal(f.messages.length, 1);
+});
+
+test('missing or invalid test recipient fails before reading or writing subscriber state', async () => {
+  for (const testEmail of [undefined, '', 'not-an-email', "reader@example.com' or status eq 'active"]) {
+    const f = fixture();
+    await f.subscriber('reader@example.com');
+    await assert.rejects(sendAnnouncement({ ...f.options, testEmail }), /InvalidTestRecipient/);
+    assert.equal(f.rows.size, 1);
+    assert.equal(f.messages.length, 0);
+  }
+});
+
+test('missing, pending, or unsubscribed test users never fall back to another active user', async () => {
+  for (const status of [null, 'pending', 'unsubscribed']) {
+    const f = fixture();
+    await f.subscriber('other@example.com');
+    if (status) await f.subscriber('reader@example.com', status);
+    assert.deepEqual(await sendAnnouncement(f.options), { accepted: 0, skipped: 0 });
+    assert.equal(f.messages.length, 0);
+  }
 });

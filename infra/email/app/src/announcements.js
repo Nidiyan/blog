@@ -22,7 +22,9 @@ async function createOnce(client, entity) {
   }
 }
 
-async function sendAnnouncement({ post, table, sender, senderAddress, publicBaseUrl }) {
+async function sendAnnouncement({ post, table, sender, senderAddress, publicBaseUrl, testEmail }) {
+  const recipient = normalizeEmail(testEmail);
+  if (!recipient) throw failure('InvalidTestRecipient');
   const base = new URL(publicBaseUrl);
   if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash
     || base.pathname !== '/') throw failure('InvalidPublicBaseUrl');
@@ -35,7 +37,7 @@ async function sendAnnouncement({ post, table, sender, senderAddress, publicBase
   const counts = { accepted: 0, skipped: 0 };
   let blocked = 0;
   for await (const candidate of table.listEntities({
-    queryOptions: { filter: "PartitionKey eq 'subscriber' and status eq 'active'" }
+    queryOptions: { filter: `PartitionKey eq 'subscriber' and RowKey eq '${hash(recipient)}' and status eq 'active'` }
   })) {
     if (candidate.confirmedAt > campaign.createdAt) continue;
     const previous = await find(table, partitionKey, candidate.rowKey);
@@ -58,8 +60,7 @@ async function sendAnnouncement({ post, table, sender, senderAddress, publicBase
       continue;
     }
     if (typeof subscriber.confirmedAt !== 'number' || !Number.isFinite(subscriber.confirmedAt)
-      || typeof subscriber.email !== 'string'
-      || normalizeEmail(subscriber.email) !== subscriber.email) throw failure('InvalidSubscriberState');
+      || subscriber.email !== recipient) throw failure('InvalidSubscriberState');
     const token = announcementToken(subscriber.unsubscribeHash, subscriber.rowKey);
     const unsubscribe = `${base.origin}/api/unsubscribe?id=${subscriber.rowKey}&token=${token}`;
     // Never automatically resend a claimed delivery: even an SDK timeout may have sent it.

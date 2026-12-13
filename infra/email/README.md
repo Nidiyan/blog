@@ -106,6 +106,12 @@ post manifest, deployment service, or queue is needed.
 the job only lists post URLs. It needs no Azure credentials or SDK installation
 and does not read subscribers or write state.
 
+**Temporary single-user restriction:** live runs require
+`ANNOUNCEMENT_TEST_EMAIL`. The table query selects only that normalized
+address's hashed row key, and only while active. Other subscribers are never
+selected. A missing/invalid setting fails closed; deleting it does not enable
+full-list sending. Set it to your already-confirmed test email.
+
 Create the GitHub environment **`post-announcements`**, restrict it to `main`,
 optionally require reviewer approval, and configure:
 
@@ -113,6 +119,7 @@ optionally require reviewer approval, and configure:
 | --- | --- | --- |
 | Secret | `ANNOUNCEMENT_STORAGE_CONNECTION_STRING` | Connection string for the existing private `Subscribers` table's account (same data as Function `AzureWebJobsStorage`). |
 | Secret | `ANNOUNCEMENT_EMAIL_CONNECTION_STRING` | Existing ACS Email connection string (same service as Function `EMAIL_CONNECTION_STRING`). |
+| Secret | `ANNOUNCEMENT_TEST_EMAIL` | Your confirmed test email; required for live sending. No full-list fallback. |
 | Variable | `ANNOUNCEMENT_EMAIL_SENDER` | Verified sender address, matching Function `EMAIL_SENDER`. |
 | Variable | `ANNOUNCEMENT_PUBLIC_BASE_URL` | Function HTTPS origin, matching Function `PUBLIC_BASE_URL`, with no path/query. |
 | Variable | `POST_ANNOUNCEMENTS_ENABLED` | Set to `true` only after backend deployment and a controlled test plan; unset/`false` pauses sends. |
@@ -143,7 +150,8 @@ publication check.
 
 There is no arbitrary recipient ceiling or manual post-send trigger. Sending
 is sequential and bounded by SDK timeouts and the workflow timeout; verify ACS
-quotas and test with an operator-only list before enabling. Set the enable
+quotas before enabling. Sending is currently restricted to the configured test
+user even when other subscribers are active. Set the enable
 variable to `false` to pause new runs; cancel an in-progress run and reconcile
 its in-flight claim if necessary. `SIGNUP_ENABLED=false` does not pause sending.
 Delivery reports, bounce suppression, monitoring alerts, and backups remain
