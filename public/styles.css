@@ -232,10 +232,19 @@ h3 { font-size: 1.9rem; letter-spacing: -0.03em; }
 .home-signup .button:hover:not(:disabled) { background: #7f3425; }
 .home-signup .subscription-note, .home-signup [role="status"] { color: var(--muted); font-size: 0.75rem; }
 .home-signup #bot-check:empty, .home-signup [role="status"]:empty { display: none; }
-.post-list { display: grid; gap: 1.25rem; margin-top: 3rem; counter-reset: entries; }
-.post-list .post-card { padding: 2.5rem 6rem 2.5rem 2.5rem; counter-increment: entries; }
-.post-list .post-card::after { content: counter(entries, decimal-leading-zero); position: absolute; right: 2rem; top: 2rem; color: var(--accent); font: italic 1.5rem Georgia, serif; }
-.post-list .post-card:first-child { background: var(--yellow); }
+.posts-page { max-width: 760px; }
+.archive-heading { text-align: center; }
+.post-list { display: grid; gap: 1.25rem; margin-top: 3rem; }
+.post-list .post-card {
+  padding: clamp(1.5rem, 4vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--surface);
+  box-shadow: 0 8px 28px #38291f08;
+}
+.post-list .post-card:hover { transform: none; border-color: var(--tan); box-shadow: 0 10px 30px #38291f0d; }
+.post-list .post-card:focus-within { border-color: var(--accent-dark); }
+.post-list .post-card h2 { font-size: clamp(1.8rem, 4vw, 2.3rem); overflow-wrap: anywhere; }
 .page { padding-block: 4rem 5rem; min-height: 70vh; }
 .prose { max-width: 700px; }
 article.prose { margin-inline: auto; }
@@ -296,8 +305,6 @@ article.prose { margin-inline: auto; }
   .home-page .hero-name { display: block; }
   .home-page .hero h1 { font-size: clamp(4rem, 20vw, 6rem); }
   .page { padding-block: 3rem; }
-  .post-list .post-card { padding: 1.5rem; }
-  .post-list .post-card::after { display: none; }
   .post-card h2 { font-size: 1.9rem; }
   .connect { padding: 1rem; }
   .connect .connect-subscription { padding: 1rem; }

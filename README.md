@@ -10,6 +10,10 @@ post cards, and a centered, vertically stacked home page. The image-free
 introduction leads to a soft cream latest-post card, an all-posts link, and a
 joined email field and signup button with a short note beneath. Subtle entrance
 animations respect the visitor's reduced-motion preference.
+The posts-page first pass uses a centered archive heading and a narrower column
+of soft cream cards, without yellow highlighting or decorative numbering.
+Its design preview is `arch-designs/posts/soft-archive.html`; serve the repository
+root to open that preview rather than serving only `public/`.
 
 Every page links to `public/favicon.svg`, a tilted, stencil-style smiley in the
 site's brown and cream palette. Include the same icon link when adding pages.
