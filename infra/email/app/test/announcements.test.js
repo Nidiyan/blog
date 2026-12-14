@@ -1,11 +1,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } = require('node:fs');
+const { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { addedPosts, readPost, waitForPublication } = require('../announce');
 const { sendAnnouncement } = require('../src/announcements');
+const { announcementEmail } = require('../src/presentation');
 const { hash, validAnnouncementToken } = require('../src/security');
 
 const post = readPost('public/posts/new.html', `<!doctype html>
@@ -130,6 +131,30 @@ test('email taglines must be supplied explicitly, not inferred from the page des
     assert.throws(() => readPost('public/posts/new.html',
       post.html.replace('A tagline I chose &amp; approved.', tagline)), /InvalidPostMetadata/);
   }
+});
+
+test('email archive CLI generates recipient-free snapshots using the real send template, without Azure', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'blog-email-archive-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  mkdirSync(join(directory, 'public/posts'), { recursive: true });
+  writeFileSync(join(directory, 'public/posts/new.html'), post.html);
+  const script = join(__dirname, '../archive-announcement.js');
+  const options = { cwd: directory, encoding: 'utf8', env: { PATH: process.env.PATH } };
+  const output = execFileSync(process.execPath, [script, 'new'], options);
+  assert.match(output, /Archived email preview/);
+  const content = announcementEmail(post, '{{UNSUBSCRIBE_URL}}');
+  const base = join(directory, 'infra/email/archive/new');
+  assert.equal(readFileSync(`${base}.html`, 'utf8'), `${content.html}\n`);
+  assert.equal(readFileSync(`${base}.txt`, 'utf8'), `Subject: ${content.subject}\n\n${content.plainText}\n`);
+  assert.throws(() => execFileSync(process.execPath, [script, '../new'], {
+    ...options, stdio: ['ignore', 'pipe', 'pipe']
+  }), /InvalidPostSlug/);
+  writeFileSync(join(directory, 'public/posts/missing-tagline.html'),
+    post.html.replace(/<meta name="email-tagline"[^>]+>\n/, ''));
+  assert.throws(() => execFileSync(process.execPath, [script, 'missing-tagline'], {
+    ...options, stdio: ['ignore', 'pipe', 'pipe']
+  }), /MissingEmailTagline/);
+  assert.equal(existsSync(join(directory, 'infra/email/archive/missing-tagline.html')), false);
 });
 
 test('publication gate waits for the exact committed page and fails when deployment never appears', async () => {

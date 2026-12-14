@@ -43,8 +43,10 @@ also supply a publication date and slug.
 Supply an email announcement tagline as well; the skill asks if it is missing.
 Emails use the post title and your tagline, not an automatically chosen excerpt.
 
-The skill creates the static page and updates the post listings while preserving
-the supplied wording and formatting. It then lists grammar and punctuation
+The skill creates the static page, updates post listings, and archives HTML and
+plain-text announcement previews in `infra/email/archive/`, without recipient
+data or sending email. It preserves the supplied wording and formatting.
+It then lists grammar and punctuation
 suggestions in numbered order, without applying them. Approve specific numbers
 to make only those changes. If formatting was lost during pasting, the skill
 asks for clarification rather than guessing. Creating a page does not deploy it.
