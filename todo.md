@@ -5,9 +5,27 @@ Update its checkbox when complete. Start with the [email setup guide](infra/emai
 [recovery runbook](infra/email/RECOVERY.md), and
 [architecture and cost design](arch-designs/email/README.md).
 
-## Email dashboards
+## Blog operations dashboard
 
-- [ ] Add dashboards for email-related resources, functions, and endpoints.
+- [ ] Create a broad operations overview for the website, Azure resources,
+  functions/endpoints, subscriptions, email delivery, deployments, and costs.
+
+The [monitoring and analytics inventory](README.md#monitoring-and-analytics)
+records the full scope, sources, privacy requirements, and implementation status.
+The existing local Azure Monitor Workbook draft covers part of email operations,
+not the entire service. Azure deployment and live verification are operator
+steps, not performed by merging this task.
+
+Start by simplifying the email draft to one `/api/health` probe from one location,
+retaining daily subscriber counts and real-request telemetry, and aligning the
+Workbook's stale threshold/text with daily collection. Then extend the overview
+with Azure resource metrics and linked Cloudflare website/deployment views;
+cross-provider integration must be explicit, not assumed.
+
+See the [current email dashboard setup](infra/email/README.md#optional-azure-monitor-dashboard)
+for the draft infrastructure. Update its setup and cost guidance as the
+implementation changes. Do not mark the broad dashboard complete while the
+inventory's integrations and acceptance checks remain outstanding.
 
 Show current active/confirmed subscriptions, pending subscriptions, and
 unsubscribed records. Separately show signup, confirmation, and unsubscribe

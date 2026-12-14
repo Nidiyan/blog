@@ -17,8 +17,10 @@ correct subscription selected. Do not recreate resources to diagnose a problem.
 | Azure Communication Services Email | Sends individual confirmation emails from the configured sender. Provider acceptance is not proof of inbox delivery. | Azure email service/domain configuration; received email and headers |
 
 There is **no new-post announcement sender or publishing integration** yet.
-No subscriber dashboard, automated monitoring, bounce processing, pending-record
-cleanup, or backup/restore automation is implemented. Signup is not a complete
+An optional [private Azure operations dashboard](README.md#optional-azure-monitor-dashboard)
+and monitoring instrumentation are available but require separate provisioning and backend
+deployment. Automated alerts, bounce processing, pending-record
+cleanup, and backup/restore automation are not implemented. Signup is not a complete
 newsletter service; keep it paused outside controlled testing until launch.
 
 ### Request flow
@@ -192,8 +194,10 @@ probe or claim a cloud test passed because local mock tests passed.
 Never attach email addresses, table exports, Turnstile response tokens, secret
 keys, connection strings, raw app settings, or full confirmation/unsubscribe
 URLs to a public issue. Do not use `bash -x` or enable unredacted request logging.
-Application Insights is not configured by this setup; do not assume a dashboard
-or historical request trace exists. Use the recovery guide for the available
+Automatic Function Application Insights tracing is not configured by this setup.
+The optional dashboard contains subscriber snapshots, sanitized activity/HTTP
+events, external endpoint tests, and Resource Health, not full request traces.
+Do not assume it has been provisioned. Use the recovery guide for the available
 deployment logs and Portal startup diagnostics.
 
 End a session by pausing signup, checking the paused endpoint, and saving the

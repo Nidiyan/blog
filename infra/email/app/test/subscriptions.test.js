@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const { app } = require('@azure/functions');
 const { TableClient } = require('@azure/data-tables');
 const { EmailClient } = require('@azure/communication-email');
+const { ManagedIdentityCredential } = require('@azure/identity');
 
 let handler;
 const register = app.http;
@@ -41,13 +42,22 @@ test('signup requires bot verification, explicit confirmation, and supports canc
     SIGNUP_ENABLED: 'true', TURNSTILE_SECRET_KEY: 'test-secret',
     PUBLIC_BASE_URL: 'https://test.azurewebsites.net',
     EMAIL_CONNECTION_STRING: 'endpoint=https://test.communication.azure.com/;accesskey=dGVzdA==',
-    EMAIL_SENDER: 'posts@example.com'
+    EMAIL_SENDER: 'posts@example.com',
+    EMAIL_MONITORING_ENABLED: 'true',
+    EMAIL_MONITORING_ENDPOINT: 'https://test.ingest.monitor.azure.com/',
+    EMAIL_MONITORING_RULE_ID: `dcr-${'a'.repeat(32)}`
   });
+  t.mock.method(ManagedIdentityCredential.prototype, 'getToken', async () => ({ token: 'monitoring-test-token' }));
+  const telemetry = [];
   let verified = false;
   let hostname = 'unrelated.example';
-  t.mock.method(globalThis, 'fetch', async () => ({
-    ok: true, async json() { return { success: verified, hostname }; }
-  }));
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (new URL(url).hostname.endsWith('.ingest.monitor.azure.com')) {
+      telemetry.push(...JSON.parse(options.body));
+      return { ok: true };
+    }
+    return { ok: true, async json() { return { success: verified, hostname }; } };
+  });
   const request = (action, method, query = '') => ({
     params: { action }, method, query: new URLSearchParams(query),
     async formData() { return new URLSearchParams({ email: 'Reader@Example.com', 'cf-turnstile-response': 'challenge' }); }
@@ -75,6 +85,7 @@ test('signup requires bot verification, explicit confirmation, and supports canc
   assert.match(sentMessage.content.html, /href="https:\/\/test\.azurewebsites\.net\/api\/unsubscribe\?id=[a-f0-9]+&amp;token=[a-f0-9]+"/);
   assert.equal(rows.get(`subscriber/${id}`).status, 'pending');
   assert.equal((await handler(request('confirm', 'POST', confirm.search), context)).status, 200);
+  assert.equal(telemetry.at(-1).Activity, 'confirmed');
   assert.equal(rows.get(`subscriber/${id}`).status, 'active');
   assert.equal((await handler(request('confirm', 'POST', confirm.search), context)).status, 400);
   const unsubscribePage = await handler(request('unsubscribe', 'GET', unsubscribe.search), context);
@@ -84,10 +95,25 @@ test('signup requires bot verification, explicit confirmation, and supports canc
   assert.equal(rows.get(`subscriber/${id}`).status, 'active');
   assert.equal((await handler(request('unsubscribe', 'POST', unsubscribe.search), context)).status, 200);
   assert.equal(rows.get(`subscriber/${id}`).status, 'unsubscribed');
+  assert.equal((await handler(request('unsubscribe', 'POST', unsubscribe.search), context)).status, 200);
+  assert.equal(telemetry.at(-1).Activity, 'none');
   hostname = 'nidiyan.com';
   rows.delete(`subscriber/${id}`);
   assert.equal((await handler(request('subscribe', 'POST'), context)).status, 200);
   assert.equal(rows.get(`subscriber/${id}`).status, 'pending');
   process.env.SIGNUP_ENABLED = 'false';
   assert.equal((await handler(request('subscribe', 'POST'), context)).status, 503);
+  assert.equal(telemetry.at(-1).Outcome, 'paused');
+  process.env.SIGNUP_ENABLED = 'true';
+  delete process.env.TURNSTILE_SECRET_KEY;
+  assert.equal((await handler(request('subscribe', 'POST'), context)).status, 503);
+  assert.equal(telemetry.at(-1).Outcome, 'misconfigured');
+  assert.deepEqual(telemetry.filter(event => event.Activity !== 'none').map(event => event.Activity),
+    ['signup_pending', 'confirmed', 'unsubscribed', 'signup_pending']);
+  for (const event of telemetry) {
+    assert.deepEqual(Object.keys(event).sort(),
+      ['Activity', 'DurationMs', 'Endpoint', 'Method', 'Outcome', 'Status', 'Synthetic', 'TimeGenerated']);
+    assert.ok(event.DurationMs >= 0);
+  }
+  assert.doesNotMatch(JSON.stringify(telemetry), /reader@example|test-secret|token=|confirmationHash|unsubscribeHash/);
 });

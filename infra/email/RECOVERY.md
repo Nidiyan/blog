@@ -49,7 +49,9 @@ subscriber addresses, Turnstile response tokens, connection strings, or emailed
 confirmation/unsubscribe URLs into public discussions.
 
 This runbook covers the signup/confirmation/unsubscribe service only. Post
-announcements, dashboards, and monitoring are not implemented yet.
+announcements and automated monitoring alerts are not implemented yet.
+The optional [operations dashboard](README.md#optional-azure-monitor-dashboard)
+requires separate provisioning; it is not a request trace or a subscriber backup.
 Cloudflare Pages website hosting is also outside this folder.
 
 Run commands from the repository root in **Bash**. On macOS, enter `bash`

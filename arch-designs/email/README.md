@@ -14,11 +14,20 @@ and [recovery runbook](../../infra/email/RECOVERY.md).
 | Azure Storage | Hold the private `Subscribers` table and Function hosting/deployment data. The script provisions Standard LRS StorageV2. |
 | Email Communication Services | Manage the verified sending domain and sender address. |
 | Azure Communication Services | Send confirmation emails using the linked domain. It does not host a reply inbox. |
+| Optional Azure Monitor Workbook and Log Analytics | Centralize private subscriber snapshots/activity, sanitized HTTP traffic/status/errors/latency, external endpoint availability, and Resource Health. Separate manual provisioning/deployment. |
 
 The operator reported a working paused response after remote-build deployment.
 End-to-end confirmation delivery and disaster recovery still need verification.
 New-post announcements, delivery-event processing, automated backups, and
 monitoring alerts are not implemented.
+The [optional dashboard setup](../../infra/email/README.md#optional-azure-monitor-dashboard)
+adds 30-day custom tables and a managed-identity ingestion rule. The daily
+collector publishes status counts; separate request events record fixed endpoint
+names, status, duration, and committed transitions, not addresses or token-bearing
+URLs. Application Insights receives only fixed-URL external Standard test results;
+automatic Function tracing stays disabled. Table-level RBAC still grants
+the identity read access to the whole subscriber table. Dashboard viewers need
+separate workspace access, not table access.
 
 ## Current email flow
 
@@ -81,7 +90,7 @@ these figures are neither a quote nor a spending ceiling.
 | Classic Consumption Functions | Execution count and GB-seconds. Eligible paid Consumption subscriptions have a shared monthly grant of 1 million requests and 400,000 GB-seconds across their Function apps. Do not assume credits or other subscription types qualify. |
 | Storage | Stored tables, blobs, Function content files, deployment packages, and transactions. Storage is separately billed even within the Function execution grant. |
 | Turnstile | The free plan supports this shared widget with unlimited challenges; no paid plan is required for the current design. |
-| Future operations | Delivery events, queues, backups, logs, alerts, and additional execution/storage can add charges. Application Insights is currently disabled. |
+| Optional monitoring and future operations | The opt-in dashboard adds daily full-partition Table reads, Function runs, per-request Log Analytics ingestion/retention/queries, and paid Standard availability tests (8,640 nominal executions per 30 days from one location, about $4.32 at $0.0005/execution, plus retries and other usage). Allow $5-$7/month for low-traffic monitoring, not a cap. Delivery events, queues, backups, and alerts remain future work. Automatic Function Application Insights tracing remains disabled. |
 
 At an assumed **0.2 MB per email**:
 

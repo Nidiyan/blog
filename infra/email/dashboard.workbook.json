@@ -1,0 +1,185 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "name": "overview",
+      "content": {
+        "json": "# Blog email operations\nPrivate subscriber counts, activity, HTTP telemetry, endpoint probes, and Azure Resource Health. **No data is not zero or healthy.** Monitoring starts when enabled; it cannot reconstruct past events.\n\nCounts are six-hour snapshots. Request activity is best-effort, not an audit log. Synthetic GET probes are excluded from visitor traffic/activity. Expected paused-signup 503 responses are shown separately from server errors. GET probes verify routing/runtime only, not storage writes, Turnstile, or email delivery."
+      }
+    },
+    {
+      "type": 9,
+      "name": "time-range",
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "time-range",
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "type": 4,
+            "isRequired": true,
+            "value": { "durationMs": 86400000 },
+            "typeSettings": {
+              "selectableValues": [
+                { "durationMs": 3600000 },
+                { "durationMs": 86400000 },
+                { "durationMs": 604800000 },
+                { "durationMs": 2592000000 }
+              ],
+              "allowCustom": true
+            }
+          }
+        ],
+        "style": "pills"
+      }
+    },
+    {
+      "type": 3,
+      "name": "current-subscribers",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Current subscriber snapshot (independent of selected activity range)",
+        "query": "SubscriberMetrics_CL\n| top 1 by TimeGenerated desc\n| extend Freshness = iff(TimeGenerated < ago(12h), 'STALE', 'Current')\n| project TimeGenerated, Freshness, Active, Pending, Unsubscribed, Other, Total",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": ["__WORKSPACE_ID__"],
+        "timeContext": { "durationMs": 2592000000 },
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "name": "subscriber-history",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Subscriber-state snapshots (not events)",
+        "query": "SubscriberMetrics_CL\n| project TimeGenerated, Active, Pending, Unsubscribed, Other\n| order by TimeGenerated asc",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": ["__WORKSPACE_ID__"],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "subscription-activity",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Activity: pending signup writes, confirmations, and unsubscribe transitions",
+        "query": "EmailOperations_CL\n| where Synthetic == false and Activity != 'none'\n| summarize Events = count() by bin(TimeGenerated, 1h), Activity",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": ["__WORKSPACE_ID__"],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "http-summary",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Function/endpoint traffic, errors, expected pauses, and handler latency (excluding probes)",
+        "query": "EmailOperations_CL\n| where Synthetic == false\n| extend Function = 'subscriptions'\n| summarize Requests = count(), ExpectedPaused = countif(Outcome == 'paused'), ServerErrors = countif(Status >= 500 and Outcome != 'paused'), ClientErrors = countif(Status between (400 .. 499)), P50Ms = percentile(DurationMs, 50), P95Ms = percentile(DurationMs, 95) by Function, Endpoint, Method",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": ["__WORKSPACE_ID__"],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "name": "http-traffic",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Requests per endpoint over time (excluding probes)",
+        "query": "EmailOperations_CL\n| where Synthetic == false\n| summarize Requests = count() by bin(TimeGenerated, 1h), Endpoint",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": ["__WORKSPACE_ID__"],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "status-codes",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Response status codes and outcomes (excluding probes)",
+        "query": "EmailOperations_CL\n| where Synthetic == false\n| summarize Responses = count() by Endpoint, Status, Outcome\n| order by Endpoint asc, Status asc",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": ["__WORKSPACE_ID__"],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "name": "http-errors",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Server errors (expected paused signup excluded)",
+        "query": "EmailOperations_CL\n| where Synthetic == false and Status >= 500 and Outcome != 'paused'\n| summarize Errors = count() by bin(TimeGenerated, 1h), Endpoint",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": ["__WORKSPACE_ID__"],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "latency",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "P95 handler latency per endpoint (excludes telemetry publishing)",
+        "query": "EmailOperations_CL\n| where Synthetic == false\n| summarize P95Ms = percentile(DurationMs, 95) by bin(TimeGenerated, 1h), Endpoint",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": ["__WORKSPACE_ID__"],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "name": "endpoint-availability",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "External endpoint/Function availability and probe latency (STALE after 45 minutes)",
+        "query": "AppAvailabilityResults\n| summarize LastProbe = max(TimeGenerated), Probes = count(), Failed = countif(Success == false), AvailabilityPct = 100.0 * countif(Success == true) / count(), P95Ms = percentile(DurationMs, 95) by Name, Location\n| extend Freshness = iff(LastProbe < ago(45m), 'STALE', 'Current')",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "crossComponentResources": ["__WORKSPACE_ID__"],
+        "timeContextFromParameter": "TimeRange",
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "name": "resource-health",
+      "content": {
+        "version": "KqlItem/1.0",
+        "title": "Current Azure resource health (independent of selected activity range)",
+        "query": "{\"version\":\"ARMEndpoint/1.0\",\"headers\":[],\"method\":\"GET\",\"path\":\"__RESOURCE_GROUP_ID__/providers/Microsoft.ResourceHealth/availabilityStatuses?api-version=2024-02-01\",\"urlParams\":[],\"batchDisabled\":false,\"transformers\":[{\"type\":\"jsonpath\",\"settings\":{\"tablePath\":\"$.value\",\"columns\":[{\"path\":\"$.id\",\"columnid\":\"ResourceHealthId\",\"columnType\":\"string\"},{\"path\":\"$.properties.availabilityState\",\"columnid\":\"Health\",\"columnType\":\"string\"},{\"path\":\"$.properties.reportedTime\",\"columnid\":\"ReportedTime\",\"columnType\":\"datetime\"}]}}]}",
+        "queryType": 12,
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 1,
+      "name": "limits-and-links",
+      "content": {
+        "json": "## Operational limits\nResource Health shows only states reported by Azure for supported resources; **missing or Unknown is not healthy**. Function health combines external route probes and sanitized handler errors; no standard platform metrics are assumed for Linux classic Consumption. Probes use GET without subscriber identifiers/tokens: expected subscribe status is 503 plus paused text when paused, or 303 without following redirects when enabled; confirm/unsubscribe expect 400 plus 'Invalid link.'. Always use setup.sh enable/pause so the subscribe probe follows the signup switch.\n\n[Function health](https://portal.azure.com/#resource__FUNCTION_ID__/overview) | [Email service](https://portal.azure.com/#resource__ACS_ID__/overview) | [Resource-group costs](https://portal.azure.com/#resource__RESOURCE_GROUP_ID__/costanalysis)\n\nAzure Service Health incidents and automatic alerts are configured separately in Azure Monitor. Provider acceptance is not inbox delivery. Counts/activity do not include delivery reports. See infra/email/README.md for access, cost, privacy, and verification instructions."
+      }
+    }
+  ],
+  "isLocked": false,
+  "fallbackResourceIds": ["__WORKSPACE_ID__"]
+}

@@ -12,6 +12,7 @@ For the implemented flow, planned announcements, and cost model, see the
 | Path | Responsibility |
 | --- | --- |
 | `setup.sh` | Resource creation, verification, deployment, code-only redeployment, enable/pause. |
+| `dashboard.sh`, `dashboard.bicep`, `dashboard.workbook.json` | Opt-in Azure Monitor Workbook, private monitoring workspace, managed-identity permissions, and external endpoint tests. Separate from default setup. |
 | `config.example.sh` | Non-secret deployment settings to copy and fill in outside the checkout. |
 | `app/` | Function source, pinned dependency lockfile, runtime configuration, and tests. |
 | `app/src/presentation.js` | Styled confirmation email (HTML and plain text) and confirmation/unsubscribe/result pages. Uses inline email styling and no remote images or tracking. |
@@ -78,8 +79,9 @@ Keep public signup disabled until the intended launch scope is ready.
 - [ ] Configure cost/failure alerts, review storage/configuration access, and
   define privacy, pending-record cleanup, and deletion procedures before launch.
 
-Monitoring, subscriber-count dashboards, mail-domain checks, and disposable-email
-blocking have been discussed but are **not implemented** by this script.
+The optional operations dashboard is implemented separately below, but
+is not deployed by `setup.sh`. Automated alerts, mail-domain checks, and disposable-email
+blocking are **not implemented** by this script.
 Existing address validation checks syntax; confirmation verifies mailbox access.
 
 ### New-post announcements (implementation still required)
@@ -99,6 +101,201 @@ does **not** create email resources or deploy the subscription backend.
 The checked-in site configuration contains only the public endpoint and Turnstile
 site key. Regenerate it when the Function hostname or widget changes; publishing
 it does not enable backend signup.
+
+## Optional Azure Monitor dashboard
+
+The authenticated **Blog email operations** Workbook in Azure Portal centralizes
+the dashboard task in [`todo.md`](../../todo.md). It is not a public website page.
+The time picker controls historical activity, traffic, status codes, errors,
+latency, subscriber trends, and external availability. Current subscriber counts
+and Resource Health remain independent of that historical range.
+
+| Panel | Source and meaning |
+| --- | --- |
+| Current subscriptions | Six-hour snapshots: active/confirmed, pending, unsubscribed, other, total, and snapshot freshness. |
+| Subscription activity | Separate events for pending signup writes, successful confirmations, and transitions to unsubscribed. Not inferred from current counts. |
+| Function/endpoint traffic | Request counts for the `subscriptions` HTTP Function, broken down by subscribe/confirm/unsubscribe, method, status, and outcome. |
+| Errors and latency | Handler 5xx errors excluding intentional paused-signup responses; 4xx responses remain visible separately. P50/P95 duration and a per-endpoint P95 trend. |
+| Endpoint/Function availability | External GET probes for all three routes, success percentage, latest result time, and P95 end-to-end probe latency per location. |
+| Current Azure resource health | Live Resource Health API query scoped to the email resource group. Only reported/supported resources appear; missing/Unknown does not mean healthy. |
+
+### Privacy, collection, and limitations
+
+Azure-native health views/probes do not require new application code. The small
+collector and request instrumentation are needed for Table-backed subscriber
+counts and the domain-specific activity required by this task, without capturing
+private request URLs. Standard Function platform metrics are unavailable on the
+current Linux classic Consumption plan.
+
+`EMAIL_MONITORING_ENABLED=true` explicitly enables the timer and request telemetry.
+The `subscriberMetrics` timer runs in the **existing Function App** once daily at
+**00:00 UTC**, never on startup. It queries only `status` in the
+`subscriber` partition and writes numeric counts plus a timestamp to
+`SubscriberMetrics_CL`. It scans every result page; cost grows with subscribers.
+Pending includes expired links; other includes missing/unrecognized states.
+The scan is not transactional during concurrent updates. Partial scans never
+publish partial counts or substitute zeros. The Workbook still uses its previous
+12-hour stale threshold and six-hour explanatory text; that configuration needs
+updating to a 48-hour threshold and daily text before deployment.
+
+The HTTP handler separately writes `EmailOperations_CL`: timestamp, fixed endpoint
+name, GET/POST method, status, handler duration, outcome, activity type, and a
+synthetic-probe flag. It never writes addresses, subscriber IDs, request/redirect
+URLs, query strings, tokens/hashes, headers, IPs, bodies, or raw SDK exceptions.
+Opening a confirmation/unsubscribe link is not a state-change event. Duplicate
+active signups, cooldowns, failed writes, and repeated unsubscriptions do not add
+false transitions. `signup_pending` means a pending row was created/refreshed,
+not that email was delivered; it remains a pending-write event if sending fails.
+Events start when enabled, are best-effort, and are not an audit ledger.
+Failed ingestion is explicitly logged without changing an already committed
+operation's HTTP response; abrupt shutdowns can lose telemetry. Publishing uses
+a cached managed-identity credential and waits up to five seconds on the request
+path. Handler duration excludes that wait; external probe latency includes it.
+
+Both custom streams use a direct data collection rule (DCR) and managed identity,
+not new connection strings. The Function gets **Storage Table Data Reader** on
+`Subscribers` and **Monitoring Metrics Publisher** on the DCR, not
+subscription-wide roles. Table RBAC cannot restrict individual columns/partitions;
+the identity can read the entire table even though the collector projects status.
+
+An Application Insights resource is created **only for external Standard
+availability tests**. No `APPLICATIONINSIGHTS_CONNECTION_STRING` is added to the
+Function, and automatic request/dependency tracing remains disabled to avoid
+capturing emailed token URLs. Do not turn it on without a separate redaction
+review.
+
+Three Standard tests run every **15 minutes from one location**, using GET
+with no subscriber IDs/tokens. Confirm/unsubscribe must return **400 plus
+`Invalid link.`**. Subscribe must return **503 plus the paused message** while
+signup is paused, or **303 without following redirects** when enabled. Thus a
+generic host 503 is not a passing paused response. These checks verify routing
+and runtime availability, not Turnstile, storage writes, consent transitions, or
+email delivery. Synthetic GETs carry a fixed marker and are excluded from visitor
+traffic/activity panels; the marker never changes business behavior.
+
+Always use `setup.sh enable`, `pause`, `deploy`, or `redeploy` to change signup
+state: these sync the subscribe test when monitoring is enabled. If changing
+`SIGNUP_ENABLED` manually, run `bash infra/email/dashboard.sh sync` afterward.
+A missing Turnstile secret with signup enabled is a **misconfiguration/error**,
+not an expected pause.
+
+### Provision and enable
+
+Use Azure Cloud Shell **Bash**, the existing saved configuration, and the same
+resource group/prefix as signup. This script targets public Azure. Choose a
+region supporting Log Analytics and direct DCR ingestion (workspace and DCR
+share the chosen region). Do not use a new resource group or recreate the backend.
+
+The operator needs resource deployment/write permissions and role-assignment
+permissions at the existing subscriber table and new DCR (for example,
+Contributor plus Role Based Access Control Administrator at the relevant scopes).
+An administrator must register `Microsoft.OperationalInsights`,
+and `Microsoft.Insights` if needed. Azure CLI must have Bicep
+available (`az bicep install` if missing).
+
+```sh
+source /absolute/path/to/your/saved-config.sh
+export RESOURCE_GROUP="nids-blog"
+export NAME="nidiyanemail"
+export LOCATION="eastus"
+
+# Adds monitoring only; preserves SIGNUP_ENABLED and leaves telemetry/probes off.
+bash infra/email/dashboard.sh provision
+
+# Deploys instrumentation and the timer; deliberately leaves signup paused.
+bash infra/email/setup.sh redeploy
+
+# Allow RBAC propagation, then enable telemetry, sync triggers, and start probes.
+bash infra/email/dashboard.sh enable
+az functionapp function list -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" \
+  --query "[].name" -o tsv
+```
+
+Confirm `subscriptions` and `subscriberMetrics` appear in the list. If sync fails during a
+restart, wait for the host to become ready and rerun `dashboard.sh enable`; a
+failed command may already have changed the enable flag. Do not assume it rolled
+back. Provisioning can be rerun in place and leaves collection disabled again.
+If signup should resume, use the normal controlled-test/enable procedure
+separately; the dashboard does not enable signup.
+
+Open the **email resource group > Workbooks > Blog email operations**, or
+**Azure Monitor > Workbooks** and filter to this resource group. It is saved as
+an RBAC-protected shared Workbook; "shared" does not mean public. The deployment's
+`dashboardId` output identifies it. The checked-in Workbook is also the source
+for Advanced Editor inspection; Bicep substitutes resource IDs before deploying.
+Probe locations can be changed through the Bicep `probeLocations` parameter;
+provisioning again resets tests/collection to disabled.
+
+After the next midnight UTC plus ingestion delay, check subscriber counts
+against an authorized storage inspection. In the workspace's Logs blade, run:
+
+```kusto
+SubscriberMetrics_CL
+| top 1 by TimeGenerated desc
+| extend Freshness = iff(TimeGenerated < ago(48h), "STALE", "Current")
+| project TimeGenerated, Freshness, Active, Pending, Unsubscribed, Other, Total
+```
+
+Cloud acceptance checks (local mocks/template compilation do not prove these):
+
+- Verify the three probes produce fresh results in the Workbook within about
+  15 minutes plus ingestion delay; only their fixed, token-free URLs appear in
+  Application Insights. A paused subscription should pass, not report an outage.
+- Perform a controlled signup/confirmation/unsubscribe. Verify activity events,
+  statuses, durations, no event for GET link views or duplicate transitions, and
+  counts changing at the next snapshot. Pause again afterward.
+- Check both paused and enabled probe expectations after using `setup.sh`.
+  Confirm a missing/failed probe displays failure/staleness rather than healthy.
+- Inspect the two custom tables' columns and sample telemetry privately: no
+  addresses, subscriber IDs, tokens, or URLs. Compare Resource Health with the
+  resource's own Azure blade; unsupported/unreported states are not healthy.
+- Test authorized and unauthorized viewer access. Viewers need Reader on the
+  Workbook and resource group for health, and Log Analytics Reader on the
+  monitoring workspace. Cost links require Cost Management Reader where
+  applicable. Do not grant Table access merely to read counts. No viewer role
+  assignments or anonymous endpoints are created by the template.
+
+### Costs, failures, and disabling
+
+The workspace defaults to **30-day retention**, and both custom tables explicitly
+use 30 days. Check the native availability table's effective retention in Azure.
+Logs use pay-as-you-go Analytics pricing.
+Costs include full-partition Table reads, Function execution, per-request custom
+log ingestion/retention/queries, and **paid Standard availability tests**.
+At the default cadence, 3 endpoints x 1 location x 96 runs/day x 30 days =
+**8,640 nominal probe executions/month**, plus failed-test retries. At a planning
+rate of $0.0005 per scheduled execution, the tests alone are **$4.32 per 30 days**.
+Allow approximately **$5-$7/month** for low-traffic monitoring including logs and
+Function/storage usage; this is not a quote or cap and excludes the existing
+backend/email bill and separately configured alerts. Probes also invoke the
+Function and generate synthetic request telemetry. One subscriber snapshot/day
+is comparatively small. Review regional Azure Monitor/Functions/
+Storage pricing and the actual bill; there is no guaranteed free tier or cap.
+Resource-group cost analysis is linked, not a real-time spending gauge. Budgets
+and availability/error/staleness alerts must be configured separately in Azure
+Monitor with an Action Group; this task does not create notifications.
+
+On missing/stale data, check the timer exists and is enabled, managed identity
+and both scoped role assignments, DCR endpoint/immutable ID settings, workspace
+tables, probe configuration/results, and host startup diagnostics. The collector logs a fixed sanitized failure
+message and fails the invocation; it never logs raw SDK errors. Fix the issue and
+wait for the next run. Re-enabling does not force an immediate snapshot.
+
+```sh
+bash infra/email/dashboard.sh disable
+```
+
+This disables the collector, request telemetry, and all three external tests,
+and syncs triggers without pausing signup or changing subscriber data. If a
+command fails, inspect the settings/tests: steps are not transactional.
+Retention and other resource charges can continue. For full removal, disable
+first, then remove only the Workbook identified by `dashboardId`, the three
+`${NAME}-{endpoint}-availability` webtests, `${NAME}-availability` Insights
+component, `${NAME}-subscriber-metrics` DCR, `${NAME}-metrics` workspace, and the
+collector's table-reader role assignment. Removing the workspace deletes its
+history. Do not delete the email resource
+group, subscriber table, or shared Function identity. Disabling the timer does
+not revoke its RBAC permissions.
 
 ## Quick start: create the service and deploy signup
 
@@ -441,7 +638,7 @@ Using the published email rates below and a conservative **0.2 MB per message**:
 
 For the whole small signup service, plan **$1-$5/month**, assuming low traffic,
 small storage, and an available eligible Functions free grant. This is not a
-guaranteed maximum: storage/requests and future monitoring are additional.
+guaranteed maximum: storage/requests and optional monitoring are additional.
 Azure credits can offset eligible charges; they do not change the underlying
 rates. Verify your subscription's eligibility and actual bill in Cost Analysis.
 Pausing stops new confirmation sends, not all infrastructure charges.
@@ -462,11 +659,12 @@ Pausing stops new confirmation sends, not all infrastructure charges.
   under its own policies; do not assume this application controls provider
   retention. Raw confirmation/unsubscribe tokens are carried in the email,
   while only their hashes are stored in the subscriber record.
-- **Future dashboards:** not implemented. Prefer private, aggregate metrics
-  (subscriber states, signup/error counts, sends/delivery, and cost). Delivery
+- **Optional dashboard:** the [Azure Monitor Workbook](#optional-azure-monitor-dashboard)
+  provides private subscriber snapshots/activity, sanitized request metrics,
+  endpoint probes, and resource health. Delivery
   metrics need provider events; a successful send API result or pending row
   cannot establish inbox delivery. Subscriber-state counts need authorized
-  storage access or an aggregate collector; they are not automatically
+  storage access via the opt-in aggregate collector; they are not automatically
   available as built-in Function metrics. Logs, alerts, and collectors may add
   costs and must exclude addresses and token-bearing URLs.
 
@@ -484,7 +682,7 @@ subscription offers, and credit eligibility must be checked before deployment.
 | Classic Consumption Functions | Eligible paid Consumption subscriptions receive a shared monthly grant of 1 million executions and 400,000 GB-seconds; a small signup app is likely within it if other apps have not consumed it. Do not assume credit subscriptions qualify. |
 | Storage | Metered tables, deployment/host blobs, Function content files, and transactions. Subscriber records are small, but the Function's storage is not free just because execution is within a grant. |
 | Cloudflare Turnstile | Free plan is sufficient for the single widget used by all three forms. |
-| Monitoring | Application Insights is disabled by this script. Future logs, alerts, and delivery-event processing may add charges. |
+| Monitoring | Automatic Function tracing is disabled. Optional dashboard logs, paid availability tests, and future alerts/delivery-event processing add charges; they are outside the signup-only estimate. |
 
 For planning, reserve **$1-$5 per month for a small signup-only deployment**
 with low traffic, small storage use, and an eligible unused Function grant.

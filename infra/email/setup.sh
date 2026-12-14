@@ -103,6 +103,7 @@ if [[ "$STAGE" == enable || "$STAGE" == pause ]]; then
     ENABLED=true
   fi
   az functionapp config appsettings set -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" --settings "SIGNUP_ENABLED=$ENABLED" --output none
+  bash "$ROOT/dashboard.sh" sync
   echo "SIGNUP_ENABLED=$ENABLED. This does not enable new-post announcements or stop all Azure charges."
   exit 0
 fi
@@ -110,6 +111,7 @@ fi
 if [[ "$STAGE" == redeploy ]]; then
   # Update code in place without touching storage, DNS, or secret settings.
   az functionapp config appsettings set -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" --settings SIGNUP_ENABLED=false --output none
+  bash "$ROOT/dashboard.sh" sync
   configure_cors
   FUNCTION_HOST="$(az functionapp show -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" --query defaultHostName -o tsv)"
   [[ -n "$FUNCTION_HOST" ]] || { echo "Function hostname is missing; recovery cannot continue." >&2; exit 1; }
@@ -182,6 +184,7 @@ export STORAGE_CONNECTION EMAIL_CONNECTION DOMAIN TURNSTILE_SITE_KEY TURNSTILE_S
 AZURE_STORAGE_CONNECTION_STRING="$STORAGE_CONNECTION" az storage table create --name Subscribers --output none
 node -e 'const e=process.env; require("fs").writeFileSync(process.argv[1],JSON.stringify({EMAIL_CONNECTION_STRING:e.EMAIL_CONNECTION,EMAIL_SENDER:`posts@${e.DOMAIN}`,PUBLIC_BASE_URL:e.PUBLIC_BASE_URL,TURNSTILE_SECRET_KEY:e.TURNSTILE_SECRET_KEY,SIGNUP_ENABLED:"false",FUNCTIONS_REQUEST_BODY_SIZE_LIMIT:"8192"}));' "$TEMP/settings.json"
 az functionapp config appsettings set -g "$RESOURCE_GROUP" -n "${NAME}-subscriptions" --settings "@$TEMP/settings.json" --output none
+bash "$ROOT/dashboard.sh" sync
 unset STORAGE_CONNECTION EMAIL_CONNECTION TURNSTILE_SECRET_KEY
 deploy_code
 write_public_config

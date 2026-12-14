@@ -6,10 +6,42 @@ case "$*" in
   "provider show "*) printf '%s\n' "${AZ_TEST_PROVIDER_STATE:-Registered}" ;;
   "extension add "*) ;;
   "communication email domain show "*) printf '/subscriptions/test/resourceGroups/email/providers/Microsoft.Communication/emailServices/test/domains/example.com\n' ;;
+  "resource show --ids "*"/tableServices/default/tables/Subscribers "*)
+    exit "${AZ_TEST_TABLE_EXIT:-0}" ;;
   "resource show "*) printf '%s\n' "$AZ_TEST_DNS_STATES" ;;
   "communication email domain initiate-verification "*) ;;
   "functionapp config appsettings set "*) ;;
   "functionapp config appsettings delete "*) ;;
+  "functionapp config appsettings list "*)
+    if [[ "$*" == *"EMAIL_MONITORING_ENABLED"* ]]; then
+      printf '%s\n' "${AZ_TEST_MONITORING_ENABLED:-}"
+    elif [[ "$*" == *"SIGNUP_ENABLED"* ]]; then
+      printf '%s\n' "${AZ_TEST_SIGNUP_ENABLED:-false}"
+    else
+      printf '%s\n' "${AZ_TEST_METRICS_SETTINGS-https://test.ingest.monitor.azure.com/
+dcr-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+testemailstore}"
+    fi
+    ;;
+  "functionapp identity assign "*)
+    printf '%s\n' "${AZ_TEST_PRINCIPAL-00000000-0000-0000-0000-000000000001}"
+    ;;
+  "deployment group create "*) exit "${AZ_TEST_DASHBOARD_DEPLOY_EXIT:-0}" ;;
+  "rest --method get "*"/availability"* ) echo "Unexpected availability API" >&2; exit 1 ;;
+  "rest --method get "*"-availability?api-version=2022-06-15 "*)
+    printf '%s\n' '{"location":"eastus","kind":"standard","tags":{"test":"preserve"},"properties":{"Enabled":false,"Request":{"RequestUrl":"https://test.azurewebsites.net/api/confirm","HttpVerb":"GET","FollowRedirects":false},"ValidationRules":{"ExpectedHttpStatusCode":400}}}'
+    ;;
+  "rest --method put "*"-availability?api-version=2022-06-15 "*)
+    exit "${AZ_TEST_PROBE_UPDATE_EXIT:-0}" ;;
+  "rest --method post "*"/syncfunctiontriggers?api-version=2023-12-01 "*)
+    exit "${AZ_TEST_SYNC_EXIT:-0}" ;;
+  "deployment group show "*)
+    if [[ "$*" == *"ingestionEndpoint.value"* ]]; then
+      printf '%s\n' 'https://test.ingest.monitor.azure.com/'
+    else
+      printf '%s\n' 'dcr-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+    fi
+    ;;
   "functionapp cors add "*) ;;
   "functionapp show "*)
     if [[ "${AZ_TEST_MISSING_APP:-false}" == true ]]; then

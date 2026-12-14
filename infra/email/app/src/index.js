@@ -4,6 +4,8 @@ const { EmailClient } = require('@azure/communication-email');
 const { randomBytes } = require('node:crypto');
 const { hash, validToken, normalizeEmail } = require('./security');
 const { page, confirmationEmail } = require('./presentation');
+const { recordRequest } = require('./monitoring');
+require('./metrics');
 const generic = () => page('<p>If confirmation is needed, an email will arrive shortly. Check your spam folder too.</p>');
 const table = () => TableClient.fromConnectionString(process.env.AzureWebJobsStorage, 'Subscribers');
 
@@ -37,20 +39,34 @@ async function reserveSend(client) {
 }
 
 async function handler(request, context) {
+  const action = request.params.action;
+  if (!['subscribe', 'confirm', 'unsubscribe'].includes(action)) return page('<p>Not found.</p>', 404);
+  const started = performance.now();
+  const observation = {
+    TimeGenerated: new Date().toISOString(), Endpoint: action, Method: request.method,
+    Activity: 'none', Outcome: 'completed',
+    Synthetic: request.method === 'GET' && request.headers?.get('x-blog-health-probe') === 'true'
+  };
+  let response;
   try {
-    const action = request.params.action;
-    if (action === 'subscribe') return await subscribe(request);
-    if (action === 'confirm' || action === 'unsubscribe') return await changeStatus(request, action);
-    return page('<p>Not found.</p>', 404);
+    response = action === 'subscribe'
+      ? await subscribe(request, observation)
+      : await changeStatus(request, action, observation);
   } catch (error) {
     // Do not log request URLs, email addresses, tokens, or SDK error bodies.
     context.error('Subscription request failed', { code: error.code || error.name, status: error.statusCode });
-    return page('<p>Unable to process this request. Please try again later.</p>', 503);
+    observation.Outcome = 'error';
+    response = page('<p>Unable to process this request. Please try again later.</p>', 503);
   }
+  observation.Status = response.status;
+  observation.DurationMs = performance.now() - started;
+  await recordRequest(observation, context);
+  return response;
 }
 
-async function subscribe(request) {
+async function subscribe(request, observation) {
   if (!process.env.TURNSTILE_SECRET_KEY || process.env.SIGNUP_ENABLED !== 'true') {
+    observation.Outcome = process.env.SIGNUP_ENABLED !== 'true' ? 'paused' : 'misconfigured';
     return page('<p>Subscriptions are not open yet.</p>', 503);
   }
   if (request.method === 'GET') {
@@ -91,6 +107,7 @@ async function subscribe(request) {
     if (error.statusCode === 409 || error.statusCode === 412) return generic();
     throw error;
   }
+  observation.Activity = 'signup_pending';
   const base = process.env.PUBLIC_BASE_URL.replace(/\/$/, '');
   const confirm = `${base}/api/confirm?id=${id}&token=${token}`;
   const unsubscribe = `${base}/api/unsubscribe?id=${id}&token=${unsubscribeToken}`;
@@ -105,7 +122,7 @@ async function subscribe(request) {
   return generic();
 }
 
-async function changeStatus(request, action) {
+async function changeStatus(request, action, observation) {
   const id = request.query.get('id');
   const token = request.query.get('token');
   if (!id || !/^[a-f0-9]{64}$/.test(id)) return page('<p>Invalid link.</p>', 400);
@@ -125,6 +142,9 @@ async function changeStatus(request, action) {
     confirmationHash: '',
     ...(confirming ? { confirmedAt: Date.now() } : { unsubscribedAt: Date.now() })
   }, 'Merge', { etag: entity.etag });
+  if (confirming || entity.status !== 'unsubscribed') {
+    observation.Activity = confirming ? 'confirmed' : 'unsubscribed';
+  }
   return page(`<p>${confirming ? 'Your subscription is confirmed.' : 'You are unsubscribed.'}</p>`);
 }
 
