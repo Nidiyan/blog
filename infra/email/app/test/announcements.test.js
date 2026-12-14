@@ -10,6 +10,7 @@ const { hash, validAnnouncementToken } = require('../src/security');
 
 const post = readPost('public/posts/new.html', `<!doctype html>
 <meta name="description" content="A new &amp; different thought.">
+<meta name="email-tagline" content="A tagline I chose &amp; approved.">
 <link rel="canonical" href="https://nidiyan.com/posts/new.html">
 <h1>new &amp; different</h1>`);
 
@@ -109,12 +110,26 @@ test('git selection includes all additions in a multi-commit push, not edits, de
 
 test('post metadata is decoded and invalid paths, canonical URLs, or header injection are rejected', () => {
   assert.equal(post.title, 'new & different');
-  assert.equal(post.description, 'A new & different thought.');
+  assert.equal(post.tagline, 'A tagline I chose & approved.');
   for (const path of ['public/posts/../about.html', 'public/posts/Bad.html', 'public/about.html']) {
     assert.throws(() => readPost(path, post.html), /InvalidPostPath/);
   }
   assert.throws(() => readPost('public/posts/new.html', post.html.replace('nidiyan.com', 'evil.example')), /InvalidPostMetadata/);
-  assert.throws(() => readPost('public/posts/new.html', post.html.replace('new &amp; different', 'hello&#10;Bcc: injected')), /InvalidPostMetadata/);
+  assert.throws(() => readPost('public/posts/new.html', post.html.replace('<h1>new &amp; different</h1>',
+    '<h1>hello&#10;Bcc: injected</h1>')), /InvalidPostMetadata/);
+});
+
+test('email taglines must be supplied explicitly, not inferred from the page description', () => {
+  for (const html of [
+    post.html.replace(/<meta name="email-tagline"[^>]+>\n/, ''),
+    post.html.replace('A tagline I chose &amp; approved.', '   ')
+  ]) {
+    assert.throws(() => readPost('public/posts/new.html', html), /MissingEmailTagline/);
+  }
+  for (const tagline of ['hello&#10;Bcc: injected', 'x'.repeat(1001)]) {
+    assert.throws(() => readPost('public/posts/new.html',
+      post.html.replace('A tagline I chose &amp; approved.', tagline)), /InvalidPostMetadata/);
+  }
 });
 
 test('publication gate waits for the exact committed page and fails when deployment never appears', async () => {
@@ -159,6 +174,7 @@ test('only the active cohort receives individual emails, and reruns do not resen
   assert.deepEqual(await sendAnnouncement(f.options), { accepted: 1, skipped: 0 });
   assert.equal(f.messages.length, 1);
   assert.deepEqual(f.messages[0].recipients, { to: [{ address: active.email }] });
+  assert.ok(f.messages[0].content.plainText.includes(post.tagline));
   const link = new URL(f.messages[0].content.plainText.match(/Stop emails: (\S+)/)[1]);
   assert.equal(link.searchParams.get('id'), active.rowKey);
   assert.equal(validAnnouncementToken(active.unsubscribeHash, active.rowKey, link.searchParams.get('token')), true);

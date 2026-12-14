@@ -40,6 +40,8 @@ npm test
 Use the [`create-post` skill](.github/skills/create-post/SKILL.md) by asking
 Copilot to create a post and supplying its title and complete content. You can
 also supply a publication date and slug.
+Supply an email announcement tagline as well; the skill asks if it is missing.
+Emails use the post title and your tagline, not an automatically chosen excerpt.
 
 The skill creates the static page and updates the post listings while preserving
 the supplied wording and formatting. It then lists grammar and punctuation

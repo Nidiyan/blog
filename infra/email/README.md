@@ -95,12 +95,45 @@ whole push; edits, deletions, and detected renames do not send. Substantially
 rewriting and renaming a post together can look like an addition to Git.
 The existing archive is not announced by the initial workflow merge.
 
-`app/announce.js` reads each post's title, description, and canonical URL.
+`app/announce.js` reads each post's title, email tagline, and canonical URL.
 Before sending, it waits for the exact committed HTML to be published, allowing
 same-site `.html` to extensionless redirects. HTTP errors or stale content get
 a bounded wait (40 attempts, 15-second request timeouts and polling intervals);
 transport failures or unexpected redirects fail without sending. No separate
 post manifest, deployment service, or queue is needed.
+
+#### Announcement template
+
+The shared HTML/plain-text template in `app/src/presentation.js` uses:
+
+```text
+Subject: New post: [post title]
+
+From Nidiyan
+
+[post title]
+
+[your supplied tagline]
+
+Read the post: [canonical post URL]
+
+Stop emails: [recipient's unsubscribe link]
+```
+
+The HTML version keeps the cream stationery styling and happy-face logo.
+Supply a tagline whenever creating a post. Put it in the new post's head:
+
+```html
+<meta name="email-tagline" content="Your exact tagline, with HTML attribute escaping.">
+```
+
+The tagline must be a nonempty single line of at most 1,000 characters. It is
+public page metadata, not a secret, and is separate from the page description
+and article body. The runner decodes escaped entities and rejects missing or
+invalid taglines before contacting Azure, including in dry-run mode. It never
+substitutes an SEO excerpt. Existing posts need no backfill because edits do
+not trigger announcements. Tagline/template changes apply to future runs, not
+replays of older workflow revisions.
 
 **Default: dry run.** Unless `POST_ANNOUNCEMENTS_ENABLED` is exactly `true`,
 the job only lists post URLs. It needs no Azure credentials or SDK installation

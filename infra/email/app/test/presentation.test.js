@@ -44,15 +44,17 @@ test('letter pages preserve private token-page protections and accessible struct
   assert.equal(page('<h1>Try again</h1>', 400).status, 400);
 });
 
-test('post emails include escaped metadata, an individual reading link, and unsubscribe in both formats', () => {
+test('post emails use the supplied title and tagline, with escaped HTML and working links', () => {
   const post = {
-    title: 'new & <different>', description: '"Hello" <script>alert(1)</script>',
+    title: 'new & <different>', tagline: '"Hello" & <script>alert(1)</script>',
+    description: 'This SEO description must not become the email tagline.',
     url: 'https://nidiyan.com/posts/new.html'
   };
   const unsubscribe = 'https://example.com/api/unsubscribe?id=123&token=abc';
   const content = announcementEmail(post, unsubscribe);
   assert.equal(content.subject, 'New post: new & <different>');
   assert.match(content.html, /new &amp; &lt;different&gt;/);
+  assert.match(content.html, /&quot;Hello&quot; &amp; &lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.doesNotMatch(content.html, /<script>/);
   assert.match(content.html, /id=123&amp;token=abc/);
   for (const body of [content.plainText, content.html]) {
@@ -61,5 +63,9 @@ test('post emails include escaped metadata, an individual reading link, and unsu
     assert.match(body, /Stop emails/);
   }
   assert.ok(content.plainText.includes(unsubscribe));
+  assert.ok(content.plainText.includes(post.title));
+  assert.ok(content.plainText.includes(post.tagline));
+  assert.ok(!content.plainText.includes(post.description));
+  assert.ok(!content.html.includes(post.description));
   assert.match(content.html, /https:\/\/nidiyan.com\/smiley.png/);
 });

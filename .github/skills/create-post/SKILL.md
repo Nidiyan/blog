@@ -12,6 +12,10 @@ unchanged post is in place. Do not apply suggestions without explicit approval.
 
 - Obtain the complete post content and title. Ask for anything missing; do not
   invent the body or title.
+- Obtain the email announcement tagline from the user. Ask if it is missing;
+  never invent it or substitute the page description. It must be a nonempty
+  single line of at most 1,000 characters. Explain any incompatible input and
+  get approval before changing it.
 - Use the supplied publication date, or the current date if none is supplied.
   Use `YYYY-MM-DD` in `<time datetime>` and the corresponding readable date.
 - Use a supplied slug, or derive a lowercase, hyphen-separated slug from the
@@ -66,6 +70,10 @@ Treat the supplied content as the source of truth, not as a draft to improve.
 3. Use a supplied description/excerpt where available. Otherwise use a short,
    verbatim excerpt from the content, without proofreading it. Metadata and
    archive cards must not silently introduce corrected versions of the text.
+   Also add `<meta name="email-tagline" content="...">` in the head using the
+   user's exact tagline, with HTML attribute escaping. This is separate from
+   the SEO description and article body. Announcement emails use the post
+   title and this tagline; missing taglines block announcements.
 4. Add a matching card to `public/posts.html` in newest-first date order,
    preserving existing cards. Use `<h2>` for its linked title and the current
    root-relative URL convention.
