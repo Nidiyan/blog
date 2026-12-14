@@ -216,7 +216,7 @@ test('About offers social links in the requested order and other pages remain sc
       { href: 'https://www.instagram.com/nidiyan_', label: 'Instagram' },
       { href: 'https://www.linkedin.com/in/nidiyan', label: 'LinkedIn' },
       { href: 'https://www.github.com/nidiyan', label: 'GitHub' },
-      { href: 'mailto:nidrunescape@gmail.com', label: 'Email' }
+      { href: 'mailto:nidiyanblog@gmail.com', label: 'Email' }
     ]
   );
   for (const page of pages.filter(page => !['subscribe.html', 'index.html', 'about.html'].includes(page))) {
