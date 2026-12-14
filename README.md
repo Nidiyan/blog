@@ -11,7 +11,8 @@ introduction leads to a soft cream latest-post card, an all-posts link, and a
 joined email field and signup button with a short note beneath. Subtle entrance
 animations respect the visitor's reduced-motion preference.
 The posts-page first pass uses a centered archive heading and a narrower column
-of soft cream cards, without yellow highlighting or decorative numbering.
+of muted sage cards with warm brown text and olive dates, without yellow
+highlighting or decorative numbering.
 Its design preview is `arch-designs/posts/soft-archive.html`; serve the repository
 root to open that preview rather than serving only `public/`.
 An alternative at `arch-designs/posts/horizontal-cards.html` arranges the cards
