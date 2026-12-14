@@ -1,0 +1,93 @@
+.mockup-main { padding-bottom: 4.5rem; }
+.hero.mockup-hero {
+  display: block;
+  padding-block: clamp(3rem, 6vw, 5rem) 3rem;
+  text-align: center;
+}
+.mockup-hero .hero-name { display: inline; }
+.mockup-hero h1 { margin-bottom: 0; }
+.mockup-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 1.75rem;
+  max-width: 960px;
+  margin: 0 auto;
+  text-align: center;
+}
+.mockup-latest {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3rem;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: var(--yellow);
+}
+.mockup-latest h2 { margin-top: 1.5rem; font-size: clamp(2.5rem, 4vw, 3.5rem); }
+.mockup-latest .eyebrow { color: var(--ink); }
+.post-date { margin-top: 0.75rem; color: var(--ink); font-size: 0.85rem; }
+.post-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.25rem; }
+.post-actions .text-link { border-color: var(--ink); }
+.archive-link { font-size: 1rem; font-weight: 600; }
+.mockup-signup { min-width: 0; width: 100%; max-width: 400px; margin: auto; }
+.mockup-signup .subscription-form { max-width: none; margin: 0; gap: 0.75rem; }
+.mockup-signup label { color: var(--muted); font-size: 0.9rem; }
+.mockup-signup input { border: 1px solid var(--muted); border-radius: 2px; }
+.mockup-signup .button { width: 100%; justify-content: space-between; border: 1px solid var(--accent-dark); border-radius: 2px; }
+.mockup-signup .subscription-note { font-size: 0.75rem; }
+.mockup-main .subscription-form :disabled { opacity: 1; }
+.preview-note { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.7rem; }
+.all-posts-link { margin-top: 1.75rem; }
+.mockup-minimal .mockup-signup { text-align: center; }
+.mockup-minimal .mockup-signup input {
+  border-color: var(--line);
+  border-radius: 1rem;
+  padding: 0.9rem 1rem;
+  box-shadow: 0 3px 12px #38291f08;
+}
+.mockup-minimal .mockup-signup .button {
+  border-color: transparent;
+  border-radius: 1rem;
+  padding: 0.9rem 1.25rem;
+  box-shadow: 0 4px 12px #98402d14;
+}
+.mockup-signup .signup-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; }
+.mockup-signup .signup-row input { min-width: 0; border-right: 0; border-radius: 0.6rem 0 0 0.6rem; font-size: 0.85rem; }
+.mockup-signup .signup-row .button { padding-inline: 0.85rem; border-radius: 0 0.6rem 0.6rem 0; font-size: 0.8rem; white-space: nowrap; }
+.mockup-centered { text-align: center; }
+.recent-writing { max-width: 520px; margin-inline: auto; padding-block: 0.5rem; }
+.recent-writing .eyebrow { margin-top: 0; }
+.recent-writing h2 { margin: 0.75rem 0; font-size: clamp(2.2rem, 4vw, 3rem); }
+.recent-writing h2 a { text-decoration: none; }
+.recent-writing .post-date { color: var(--muted); margin: 0 0 1.25rem; }
+.recent-writing .text-link { border-color: var(--line); }
+.mockup-centered > .archive-link { display: inline-block; margin-block: 1.5rem 2.5rem; }
+.recent-writing--soft, .recent-writing--ruled, .recent-writing--accent {
+  padding: clamp(1.5rem, 4vw, 2rem);
+}
+.recent-writing--soft {
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--surface);
+  box-shadow: 0 8px 28px #38291f08;
+}
+.recent-writing--ruled { border-block: 1px solid var(--line); }
+.recent-writing--ruled .eyebrow { color: var(--accent-dark); }
+.recent-writing--accent {
+  border-left: 3px solid var(--olive);
+  border-radius: 0.25rem 1rem 1rem 0.25rem;
+  background: #edf0e4;
+}
+
+@media (max-width: 760px) {
+  .mockup-highlights { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
+  .mockup-latest { gap: 2rem; }
+}
+
+@media (max-width: 540px) {
+  .mockup-hero .hero-name { display: block; }
+  .mockup-hero h1 { font-size: clamp(4rem, 20vw, 6rem); }
+  .mockup-main { padding-bottom: 3rem; }
+}

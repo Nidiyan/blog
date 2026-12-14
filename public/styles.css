@@ -74,23 +74,6 @@ h3 { font-size: 1.9rem; letter-spacing: -0.03em; }
 .hero h1 { font-size: clamp(4.5rem, 10vw, 8.5rem); line-height: 1; margin: 1.5rem 0 2rem; }
 .hero h1 em { font-weight: 400; color: var(--accent); }
 .hero .lede { margin-block: 2rem; }
-.hero-photo { display: none; }
-.hero-photo img { display: block; width: 100%; height: 100%; object-fit: cover; filter: saturate(0.9) sepia(0.12) contrast(1.05); }
-@media (min-width: 761px) {
-  .hero { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 3rem; text-align: left; }
-  .hero-name { display: block; }
-  .hero-photo {
-    display: block;
-    width: min(100%, 430px);
-    aspect-ratio: 1;
-    justify-self: center;
-    margin: 0;
-    padding: 0.6rem;
-    border: 2px solid var(--ink);
-    background: var(--surface);
-    box-shadow: 14px 16px 0 var(--olive), 0 20px 60px #38291f18;
-  }
-}
 .status-dot { display: inline-block; width: 8px; height: 8px; margin-right: 0.5rem; background: var(--accent); border-radius: 50%; box-shadow: 0 0 0 4px var(--yellow); }
 .button {
   display: inline-flex;
@@ -209,23 +192,6 @@ h3 { font-size: 1.9rem; letter-spacing: -0.03em; }
 .connect-subscription .button { border-radius: 0.7rem 1.8rem 1.8rem 0.7rem; }
 .connect-subscription .button span { margin-left: 0.25rem; }
 .connect-subscription [role="status"] { color: var(--ink); }
-.home-highlights {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
-  padding-bottom: 3rem;
-}
-.home-highlights .subscription-callout {
-  display: block;
-  margin: 0;
-  padding: 1.5rem;
-  border: 2px solid var(--ink);
-  border-radius: 1rem;
-  background: var(--cream);
-}
-.home-highlights .subscription-callout h2 { margin-bottom: 1.25rem; font-size: 1.6rem; }
-.home-highlights .subscription-inline .button { border-radius: 0.7rem 1.8rem 1.8rem 0.7rem; }
-.home-highlights .subscription-inline .button span { margin-left: 0.25rem; }
 .post-card {
   position: relative;
   padding: 2rem;
@@ -240,8 +206,32 @@ h3 { font-size: 1.9rem; letter-spacing: -0.03em; }
 .post-card h2, .post-card h3 { margin: 0.9rem 0; }
 .post-card h2 a, .post-card h3 a { text-decoration: none; }
 .post-card > p:not(.eyebrow) { color: var(--muted); max-width: 620px; margin-bottom: 1.5rem; }
-.home-highlights .home-latest { padding: 1.5rem; background: var(--yellow); }
-.home-latest .text-link { border-color: var(--ink); }
+.home-page { padding-bottom: 4.5rem; text-align: center; }
+.home-page .hero { padding-block: clamp(3rem, 6vw, 5rem) 3rem; }
+.home-page .hero h1 { margin-bottom: 0; }
+.home-page .home-latest {
+  max-width: 520px;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 4vw, 2rem);
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--surface);
+  box-shadow: 0 8px 28px #38291f08;
+}
+.home-page .home-latest:hover { transform: none; }
+.home-page .home-latest h2 { margin: 0.75rem 0; font-size: clamp(2.2rem, 4vw, 3rem); }
+.home-page .home-latest .post-date { margin: 0 0 1.25rem; font-size: 0.85rem; }
+.home-all-posts { margin-block: 1.5rem 2.5rem; font-size: 1rem; }
+.home-signup { max-width: 400px; margin-inline: auto; }
+.home-signup h2 { margin: 0; color: var(--muted); font: inherit; font-size: 0.9rem; letter-spacing: normal; }
+.home-signup .subscription-form { max-width: none; margin: 0.75rem 0 0; gap: 0.75rem; }
+.home-signup .signup-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.home-signup input { min-width: 0; border: 1px solid var(--muted); border-right: 0; border-radius: 0.6rem 0 0 0.6rem; font-size: 0.85rem; }
+.home-signup .button { padding-inline: 0.85rem; border: 1px solid var(--accent-dark); border-radius: 0 0.6rem 0.6rem 0; font-size: 0.8rem; white-space: nowrap; }
+.home-signup .button:hover { transform: none; box-shadow: none; background: var(--accent-dark); }
+.home-signup .button:hover:not(:disabled) { background: #7f3425; }
+.home-signup .subscription-note, .home-signup [role="status"] { color: var(--muted); font-size: 0.75rem; }
+.home-signup #bot-check:empty, .home-signup [role="status"]:empty { display: none; }
 .post-list { display: grid; gap: 1.25rem; margin-top: 3rem; counter-reset: entries; }
 .post-list .post-card { padding: 2.5rem 6rem 2.5rem 2.5rem; counter-increment: entries; }
 .post-list .post-card::after { content: counter(entries, decimal-leading-zero); position: absolute; right: 2rem; top: 2rem; color: var(--accent); font: italic 1.5rem Georgia, serif; }
@@ -287,7 +277,6 @@ article.prose { margin-inline: auto; }
 @media (max-width: 760px) {
   .subscription-page { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; max-width: 580px; }
   .connect { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-  .home-highlights { grid-template-columns: minmax(0, 1fr); }
   .post-card { padding: 1.5rem; }
 }
 
@@ -303,6 +292,9 @@ article.prose { margin-inline: auto; }
   nav a { padding-inline: 0.8rem; }
   .hero .eyebrow { font-size: 0.6rem; }
   .hero h1 { font-size: clamp(4.5rem, 22vw, 7rem); }
+  .home-page { padding-bottom: 3rem; }
+  .home-page .hero-name { display: block; }
+  .home-page .hero h1 { font-size: clamp(4rem, 20vw, 6rem); }
   .page { padding-block: 3rem; }
   .post-list .post-card { padding: 1.5rem; }
   .post-list .post-card::after { display: none; }
