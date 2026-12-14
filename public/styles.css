@@ -245,13 +245,8 @@ h3 { font-size: 1.9rem; letter-spacing: -0.03em; }
 .post-list .post-card:hover { transform: none; border-color: var(--tan); box-shadow: 0 10px 30px #38291f0d; }
 .post-list .post-card:focus-within { border-color: var(--accent-dark); }
 .post-list .post-card h2 { font-size: clamp(1.8rem, 4vw, 2.3rem); overflow-wrap: anywhere; }
-.posts-page .post-card { border-color: #cbd1bc; background: #edf0e4; }
-.posts-page .post-card .eyebrow { color: #586247; }
-.posts-page .post-card > p:not(.eyebrow) { color: #62694f; }
-.posts-page .post-card .text-link { border-color: #c4cbb2; }
+.posts-page .post-card h2 { margin: 0.9rem 0 1.25rem; }
 .posts-page .post-card a:hover { color: var(--accent-dark); }
-.posts-page .post-card:hover { border-color: var(--olive); }
-.posts-page .post-card:focus-within { border-color: var(--accent-dark); }
 .page { padding-block: 4rem 5rem; min-height: 70vh; }
 .prose { max-width: 700px; }
 article.prose { margin-inline: auto; }
