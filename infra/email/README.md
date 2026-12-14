@@ -163,11 +163,21 @@ merely because the shared template changes later.
 the job only lists post URLs. It needs no Azure credentials or SDK installation
 and does not read subscribers or write state.
 
-**Temporary single-user restriction:** live runs require
-`ANNOUNCEMENT_TEST_EMAIL`. The table query selects only that normalized
-address's hashed row key, and only while active. Other subscribers are never
-selected. A missing/invalid setting fails closed; deleting it does not enable
-full-list sending. Set it to your already-confirmed test email.
+**Recipient selection:** when `ANNOUNCEMENT_TEST_EMAIL` contains a valid email,
+the table query selects only that normalized address's hashed row key, and only
+while active. If that subscriber is missing, pending, or unsubscribed, no other
+recipient is selected. An empty or absent setting sends to **all eligible active,
+confirmed subscribers**. A nonempty invalid value (including whitespace-only)
+fails closed; it never falls back to everyone.
+
+For rollout, keep the enable variable false while configuring the audience.
+Set the secret to your already-confirmed email for a controlled test; deliberately
+delete or empty it to enable full-list selection, then set the enable variable
+true when ready. This does not announce older posts automatically. Do not rerun
+old campaigns to test rollout: changing the audience on a campaign using this
+code can send to additional eligible subscribers, though accepted recipients
+are not resent and its original signup cutoff still applies. Older workflow
+revisions retain their original recipient rules.
 
 Create the GitHub environment **`post-announcements`**, restrict it to `main`,
 optionally require reviewer approval, and configure:
@@ -176,7 +186,7 @@ optionally require reviewer approval, and configure:
 | --- | --- | --- |
 | Secret | `ANNOUNCEMENT_STORAGE_CONNECTION_STRING` | Connection string for the existing private `Subscribers` table's account (same data as Function `AzureWebJobsStorage`). |
 | Secret | `ANNOUNCEMENT_EMAIL_CONNECTION_STRING` | Existing ACS Email connection string (same service as Function `EMAIL_CONNECTION_STRING`). |
-| Secret | `ANNOUNCEMENT_TEST_EMAIL` | Your confirmed test email; required for live sending. No full-list fallback. |
+| Secret | `ANNOUNCEMENT_TEST_EMAIL` | Optional: restrict to this confirmed email. Empty/absent sends to all eligible subscribers; nonempty invalid values fail. |
 | Variable | `ANNOUNCEMENT_EMAIL_SENDER` | Verified sender address, matching Function `EMAIL_SENDER`. |
 | Variable | `ANNOUNCEMENT_PUBLIC_BASE_URL` | Function HTTPS origin, matching Function `PUBLIC_BASE_URL`, with no path/query. |
 | Variable | `POST_ANNOUNCEMENTS_ENABLED` | Set to `true` only after backend deployment and a controlled test plan; unset/`false` pauses sends. |
@@ -207,9 +217,8 @@ publication check.
 
 There is no arbitrary recipient ceiling or manual post-send trigger. Sending
 is sequential and bounded by SDK timeouts and the workflow timeout; verify ACS
-quotas before enabling. Sending is currently restricted to the configured test
-user even when other subscribers are active. Set the enable
-variable to `false` to pause new runs; cancel an in-progress run and reconcile
+quotas before enabling full-list sending. Set the enable variable to `false`
+to pause new runs; cancel an in-progress run and reconcile
 its in-flight claim if necessary. `SIGNUP_ENABLED=false` does not pause sending.
 Delivery reports, bounce suppression, monitoring alerts, and backups remain
 follow-up work; no Azure resources are provisioned by this workflow.

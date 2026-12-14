@@ -39,10 +39,12 @@ function fixture(testEmail = 'reader@example.com') {
       rows.set(key(entity.partitionKey, entity.rowKey), { ...previous, ...entity, etag: String(++version) });
     },
     async *listEntities(options) {
-      assert.equal(options.queryOptions.filter,
-        `PartitionKey eq 'subscriber' and RowKey eq '${hash(testEmail.trim().toLowerCase())}' and status eq 'active'`);
+      const recipient = testEmail ? testEmail.trim().toLowerCase() : null;
+      assert.equal(options.queryOptions.filter, recipient
+        ? `PartitionKey eq 'subscriber' and RowKey eq '${hash(recipient)}' and status eq 'active'`
+        : "PartitionKey eq 'subscriber' and status eq 'active'");
       for (const entity of [...rows.values()]) {
-        if (entity.partitionKey === 'subscriber' && entity.rowKey === hash(testEmail.trim().toLowerCase())
+        if (entity.partitionKey === 'subscriber' && (!recipient || entity.rowKey === hash(recipient))
           && entity.status === 'active') yield { ...entity };
       }
     }
@@ -209,7 +211,7 @@ test('only the active cohort receives individual emails, and reruns do not resen
 });
 
 test('a subscriber leaving after enumeration is skipped by the immediate consent recheck', async t => {
-  const f = fixture();
+  const f = fixture('');
   const reader = await f.subscriber('reader@example.com');
   const get = f.table.getEntity.bind(f.table);
   t.mock.method(f.table, 'getEntity', async (partition, id) => {
@@ -234,8 +236,11 @@ test('an uncertain provider outcome remains claimed and is never automatically r
 });
 
 test('invalid subscriber addresses or missing unsubscribe state fail before contacting ACS', async () => {
-  for (const invalid of [{ email: null }, { unsubscribeHash: '' }]) {
-    const f = fixture();
+  for (const invalid of [
+    { email: null }, { email: 'not-an-email' }, { email: 'other@example.com' },
+    { email: 'Reader@Example.com' }, { unsubscribeHash: '' }, { confirmedAt: NaN }
+  ]) {
+    const f = fixture('');
     const reader = await f.subscriber('reader@example.com');
     Object.assign(f.rows.get(`subscriber/${reader.rowKey}`), invalid);
     await assert.rejects(sendAnnouncement(f.options), /InvalidSubscriberState|InvalidUnsubscribeState/);
@@ -283,14 +288,53 @@ test('only the configured normalized test address is queried and sent among acti
   assert.equal(f.messages.length, 1);
 });
 
-test('missing or invalid test recipient fails before reading or writing subscriber state', async () => {
-  for (const testEmail of [undefined, '', 'not-an-email', "reader@example.com' or status eq 'active"]) {
+test('invalid nonempty test recipient fails before reading or writing subscriber state', async () => {
+  for (const testEmail of [' ', null, 123, 'not-an-email', "reader@example.com' or status eq 'active"]) {
     const f = fixture();
     await f.subscriber('reader@example.com');
     await assert.rejects(sendAnnouncement({ ...f.options, testEmail }), /InvalidTestRecipient/);
     assert.equal(f.rows.size, 1);
     assert.equal(f.messages.length, 0);
   }
+});
+
+test('an empty or absent test email sends to all eligible subscribers individually and preserves the cutoff on reruns', async () => {
+  for (const testEmail of [undefined, '']) {
+    const f = fixture('');
+    f.options.testEmail = testEmail;
+    const readers = [await f.subscriber('first@example.com'), await f.subscriber('second@example.com')];
+    await f.subscriber('pending@example.com', 'pending');
+    await f.subscriber('left@example.com', 'unsubscribed');
+    assert.deepEqual(await sendAnnouncement(f.options), { accepted: 2, skipped: 0 });
+    assert.equal(f.messages.length, 2);
+    for (const [index, reader] of readers.entries()) {
+      assert.deepEqual(f.messages[index].recipients, { to: [{ address: reader.email }] });
+      const link = new URL(f.messages[index].content.plainText.match(/Stop emails: (\S+)/)[1]);
+      assert.equal(link.searchParams.get('id'), reader.rowKey);
+      assert.ok(validAnnouncementToken(reader.unsubscribeHash, reader.rowKey, link.searchParams.get('token')));
+    }
+    await f.subscriber('later@example.com', 'active', Date.now() + 1000);
+    assert.deepEqual(await sendAnnouncement(f.options), { accepted: 0, skipped: 2 });
+    assert.equal(f.messages.length, 2);
+  }
+});
+
+test('expanding a test campaign to all subscribers does not resend to the test recipient', async () => {
+  const f = fixture('');
+  await f.subscriber('reader@example.com');
+  await f.subscriber('other@example.com');
+  f.table.listEntities = async function* ({ queryOptions: { filter } }) {
+    const recipient = filter.includes('RowKey eq') ? hash('reader@example.com') : null;
+    for (const entity of [...f.rows.values()]) {
+      if (entity.partitionKey === 'subscriber' && entity.status === 'active'
+        && (!recipient || entity.rowKey === recipient)) yield { ...entity };
+    }
+  };
+  assert.deepEqual(await sendAnnouncement({ ...f.options, testEmail: 'reader@example.com' }),
+    { accepted: 1, skipped: 0 });
+  assert.deepEqual(await sendAnnouncement(f.options), { accepted: 1, skipped: 1 });
+  assert.deepEqual(f.messages.map(message => message.recipients.to[0].address),
+    ['reader@example.com', 'other@example.com']);
 });
 
 test('missing, pending, or unsubscribed test users never fall back to another active user', async () => {

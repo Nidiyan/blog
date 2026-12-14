@@ -71,7 +71,7 @@ async function main() {
     for (const post of posts) summary(`Would announce: ${post.url}`);
     return;
   }
-  for (const name of ['AzureWebJobsStorage', 'EMAIL_CONNECTION_STRING', 'EMAIL_SENDER', 'PUBLIC_BASE_URL', 'ANNOUNCEMENT_TEST_EMAIL']) {
+  for (const name of ['AzureWebJobsStorage', 'EMAIL_CONNECTION_STRING', 'EMAIL_SENDER', 'PUBLIC_BASE_URL']) {
     if (!process.env[name]) throw failure(`MissingSetting:${name}`);
   }
   const { TableClient } = require('@azure/data-tables');

@@ -131,8 +131,8 @@ Verify the environment variable is false, the workflow is disabled, and no activ
 runs remain. If normal cancellation does not stop a run, an authorized operator
 can use `gh run cancel RUN_ID --repo Nidiyan/blog --force`, then verify its state.
 A cancellation request alone is not proof that execution has stopped.
-Leave `ANNOUNCEMENT_TEST_EMAIL` in place;
-removing it is not a substitute for these controls.
+Leave `ANNOUNCEMENT_TEST_EMAIL` in place if configured. Removing or emptying it
+**broadens the audience to all eligible subscribers**; it does not stop sending.
 
 ### 2. Stop confirmation emails in Azure
 
@@ -197,9 +197,10 @@ or reset send budgets to retry uncertain emails.
 
 After securing access and investigating the cause, start a stopped Function App
 with `SIGNUP_ENABLED=false` and verify its paused response before reopening.
-Test the backend and announcements using only the confirmed test account, and
-confirm unsubscribe works. Re-enable the workflow with the announcement variable
-still false for a dry run. Enable live announcements and signup separately,
+Set `ANNOUNCEMENT_TEST_EMAIL` to the confirmed test account before testing
+announcements; an empty or absent secret targets everyone eligible. Test the
+backend and confirm unsubscribe works. Re-enable the workflow with the
+announcement variable still false for a dry run. Enable live announcements and signup separately,
 only after review; do not automatically rerun old campaigns. See the
 [announcement recovery guide](README.md#new-post-announcements).
 
