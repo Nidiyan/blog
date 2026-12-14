@@ -2,7 +2,7 @@ const { app } = require('@azure/functions');
 const { TableClient } = require('@azure/data-tables');
 const { EmailClient } = require('@azure/communication-email');
 const { randomBytes } = require('node:crypto');
-const { hash, validToken, normalizeEmail } = require('./security');
+const { hash, validToken, normalizeEmail, validAnnouncementToken } = require('./security');
 const { page, confirmationEmail } = require('./presentation');
 const generic = () => page('<h1>Check your inbox.</h1><p class="copy">If confirmation is needed, an email will arrive shortly. Check your spam folder too.</p>');
 const table = () => TableClient.fromConnectionString(process.env.AzureWebJobsStorage, 'Subscribers');
@@ -112,7 +112,9 @@ async function changeStatus(request, action) {
   const client = table();
   const entity = await find(client, id);
   const confirming = action === 'confirm';
-  if (!entity || !validToken(confirming ? entity.confirmationHash : entity.unsubscribeHash, token)
+  const tokenMatches = entity && (validToken(confirming ? entity.confirmationHash : entity.unsubscribeHash, token)
+    || (!confirming && validAnnouncementToken(entity.unsubscribeHash, id, token)));
+  if (!tokenMatches
     || (confirming && (entity.status !== 'pending' || entity.expiresAt < Date.now()))) {
     return page('<h1>This link isn\'t working.</h1><p class="copy">This link is invalid or expired. To join, <a href="https://nidiyan.com/subscribe.html">request a new email</a>. To stop emails, use the link in your latest email.</p>', 400);
   }

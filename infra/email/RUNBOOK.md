@@ -13,10 +13,14 @@ correct subscription selected. Do not recreate resources to diagnose a problem.
 | Public website configuration | Supplies the Function URL and public Turnstile site key. Contains no backend credentials. | `/subscription-config.js` on the actual website hostname |
 | Cloudflare Turnstile | Runs on Subscribe, then supplies a bot-verification token. The widget stays hidden before submission and may verify without an interactive challenge. | Browser Console/Network; Turnstile widget configuration |
 | Azure Function | Validates signup, verifies Turnstile server-side, stores pending records, sends confirmation, and handles confirmation/unsubscribe. | Function App `nidiyanemail-subscriptions` in resource group `nids-blog` |
-| Azure Table Storage | Holds subscriber state and daily confirmation-send counters. | Storage account `nidiyanemailstore`, table `Subscribers` |
-| Azure Communication Services Email | Sends individual confirmation emails from the configured sender. Provider acceptance is not proof of inbox delivery. | Azure email service/domain configuration; received email and headers |
+| Azure Table Storage | Holds subscriber state, daily confirmation-send counters, and announcement campaign/delivery rows. | Storage account `nidiyanemailstore`, table `Subscribers` |
+| Azure Communication Services Email | Sends individual confirmation and enabled announcement emails from the configured sender. Provider acceptance is not proof of inbox delivery. | Azure email service/domain configuration; received email and headers |
+| GitHub Actions | Selects new posts in post-folder pushes and waits for publication; defaults to dry run. | Post announcements workflow and `post-announcements` environment |
 
-There is **no new-post announcement sender or publishing integration** yet.
+The announcement sender is implemented but **disabled until configured**.
+See [announcement setup and recovery](README.md#new-post-announcements) for
+environment settings, backend deployment prerequisites, pause controls, and
+uncertain-send reconciliation. Pausing signup does not pause announcements.
 No subscriber dashboard, automated monitoring, bounce processing, pending-record
 cleanup, or backup/restore automation is implemented. Signup is not a complete
 newsletter service; keep it paused outside controlled testing until launch.
