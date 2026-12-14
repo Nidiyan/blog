@@ -19,7 +19,7 @@ An alternative at `arch-designs/posts/horizontal-cards.html` arranges the cards
 side by side on desktop, with two columns on tablets and one on mobile; it is
 a mockup only and does not change the public posts layout.
 `arch-designs/posts/title-only-archive.html` is a separate vertical cream
-alternative showing only linked titles, without taglines, dates, or read links.
+alternative with dates, linked titles, and read links, but no taglines.
 
 Every page links to `public/favicon.svg`, a tilted, stencil-style smiley in the
 site's brown and cream palette. Include the same icon link when adding pages.
