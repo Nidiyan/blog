@@ -3,7 +3,7 @@ name: create-post
 description: Create a blog post from supplied content while preserving its wording and pasted formatting, then list numbered grammar and punctuation suggestions without applying them. Use when asked to create, add, or publish a new post.
 ---
 
-# Create a post, then review it
+# Create a post and archive its email, then review
 
 Create the web page first. Review grammar and punctuation only after the
 unchanged post is in place. Do not apply suggestions without explicit approval.
@@ -12,6 +12,10 @@ unchanged post is in place. Do not apply suggestions without explicit approval.
 
 - Obtain the complete post content and title. Ask for anything missing; do not
   invent the body or title.
+- Obtain the email announcement tagline from the user. Ask if it is missing;
+  never invent it or substitute the page description. It must be a nonempty
+  single line of at most 1,000 characters. Explain any incompatible input and
+  get approval before changing it.
 - Use the supplied publication date, or the current date if none is supplied.
   Use `YYYY-MM-DD` in `<time datetime>` and the corresponding readable date.
 - Use a supplied slug, or derive a lowercase, hyphen-separated slug from the
@@ -66,6 +70,10 @@ Treat the supplied content as the source of truth, not as a draft to improve.
 3. Use a supplied description/excerpt where available. Otherwise use a short,
    verbatim excerpt from the content, without proofreading it. Metadata and
    archive cards must not silently introduce corrected versions of the text.
+   Also add `<meta name="email-tagline" content="...">` in the head using the
+   user's exact tagline, with HTML attribute escaping. This is separate from
+   the SEO description and article body. Announcement emails use the post
+   title and this tagline; missing taglines block announcements.
 4. Add a matching card to `public/posts.html` in newest-first date order,
    preserving existing cards. Use `<h2>` for its linked title and the current
    root-relative URL convention.
@@ -73,7 +81,15 @@ Treat the supplied content as the source of truth, not as a draft to improve.
    its title and matching the newest archive entry's title, link, and date.
    Do not replace it with a backdated post; preserve the current entry on equal
    dates. Keep the introduction, archive button, and subscription form intact.
-6. Do not change unrelated posts, shared design, or hosting configuration.
+6. Generate the matching announcement email from the repository root:
+   `node infra/email/app/archive-announcement.js <slug>`.
+   Include `infra/email/archive/<slug>.html` and `<slug>.txt` with the post.
+   These use the actual shared send template, title, supplied tagline, and post
+   URL, but use `{{UNSUBSCRIBE_URL}}` instead of a real recipient link.
+   Never archive recipient addresses, tokens, or service credentials.
+   The files are reviewable email drafts, not proof of sending, and generating
+   them must not contact Azure or send email.
+7. Do not change unrelated posts, shared design, or hosting configuration.
    Do not commit, push, or deploy unless requested. A push to `main` triggers
    the existing deployment workflow; creating a local page is not a deployment.
 
@@ -90,10 +106,16 @@ Treat the supplied content as the source of truth, not as a draft to improve.
   `python3 -m http.server 8080 --directory public` when needed.
 - Confirm the archive card and latest card, where updated, link to the new
   page and use the same title/date. Leave the post unchanged during review.
+- Open the archived HTML email locally and compare its title/tagline with the
+  supplied wording; check the plain-text subject/body and placeholder link too.
+  Keep both email files in the same change as the post. Regenerate them if an
+  explicitly approved edit changes the title or tagline before publication.
+  Preserve previously published archives unless the user requests changes.
 
 ## Report grammar and punctuation suggestions
 
-After creating and verifying the page, identify its local path and provide a
+After creating and verifying the page and archived email, identify their local
+paths and provide a
 separate numbered list in the response. Never embed the review in the published
 article or create a review file unless requested.
 

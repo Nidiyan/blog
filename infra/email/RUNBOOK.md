@@ -5,6 +5,9 @@ Use this for routine operation and controlled testing. Use
 Run commands from the repository root in **Azure Cloud Shell, Bash**, with the
 correct subscription selected. Do not recreate resources to diagnose a problem.
 
+For suspected abuse or unexpected sends, start with
+[Emergency: stop outgoing email](#emergency-stop-outgoing-email).
+
 ## 1. What exists today
 
 | Component | What it does | Where to inspect it |
@@ -17,7 +20,8 @@ correct subscription selected. Do not recreate resources to diagnose a problem.
 | Azure Communication Services Email | Sends individual confirmation and enabled announcement emails from the configured sender. Provider acceptance is not proof of inbox delivery. | Azure email service/domain configuration; received email and headers |
 | GitHub Actions | Selects new posts in post-folder pushes and waits for publication; defaults to dry run. | Post announcements workflow and `post-announcements` environment |
 
-The announcement sender is implemented but **disabled until configured**.
+The announcement sender **defaults to disabled**; deployed settings control
+whether it is currently enabled.
 See [announcement setup and recovery](README.md#new-post-announcements) for
 environment settings, backend deployment prerequisites, pause controls, and
 uncertain-send reconciliation. Pausing signup does not pause announcements.
@@ -79,7 +83,7 @@ Do not use `curl -L` here: the redirect itself is useful evidence.
 
 | GET `/api/subscribe` result | Interpretation |
 | --- | --- |
-| 503, `Subscriptions are not open yet.` | Handler loaded; signup is paused **or** the Turnstile secret is missing. This does not test storage, email credentials, or delivery. |
+| 503, `Letters are on hold.` | Handler loaded; signup is paused **or** the Turnstile secret is missing. This does not test storage, email credentials, or delivery. |
 | 303, Location `https://nidiyan.com/subscribe.html` | Handler loaded, signup flag is true, and a nonempty Turnstile secret is configured. It does not prove the secret is valid. |
 | 404 | Wrong URL or the Function route is not loaded. Follow startup checks in recovery, not Turnstile fixes. |
 | Other 503 | Inspect fresh startup/request errors; not the expected paused response. |
@@ -88,6 +92,116 @@ Do not use `curl -L` here: the redirect itself is useful evidence.
 A command returning success is not the same as an end-to-end signup passing.
 Likewise, a `pending` row does not prove an email was sent: storage is written
 before sending.
+
+## Emergency: stop outgoing email
+
+There are **two independent send paths**: GitHub Actions sends post announcements;
+the Azure Function sends signup confirmation emails. Pause both during suspected
+abuse. Website changes, CORS, the test-recipient filter, and reverting a post
+are not security shutdown controls. These steps require authorized GitHub/Azure
+access; if denied, contact an administrator rather than assuming sending stopped.
+
+### 1. Stop announcements in GitHub
+
+In **Settings > Environments > post-announcements > Environment variables**, set
+`POST_ANNOUNCEMENTS_ENABLED=false`. Then open **Actions > Post announcements**,
+disable the workflow from its menu, and cancel every queued, waiting-for-approval,
+or in-progress run. Also check for pending deployment approvals; do not approve
+or rerun them during containment. Disabling the workflow or changing the variable
+does not cancel a run that has already started with the old settings.
+
+Equivalent commands for an operator with GitHub CLI access:
+
+```sh
+gh variable set POST_ANNOUNCEMENTS_ENABLED \
+  --repo Nidiyan/blog --env post-announcements --body false
+gh workflow disable post-announcements.yml --repo Nidiyan/blog
+gh run list --repo Nidiyan/blog --workflow post-announcements.yml \
+  --limit 100 --json databaseId,status,conclusion,url
+```
+
+For **each** non-completed run, cancel its numeric ID; check older runs too if
+the list reaches 100 entries:
+
+```sh
+gh run cancel RUN_ID --repo Nidiyan/blog
+```
+
+Verify the environment variable is false, the workflow is disabled, and no active
+runs remain. If normal cancellation does not stop a run, an authorized operator
+can use `gh run cancel RUN_ID --repo Nidiyan/blog --force`, then verify its state.
+A cancellation request alone is not proof that execution has stopped.
+Leave `ANNOUNCEMENT_TEST_EMAIL` in place;
+removing it is not a substitute for these controls.
+
+### 2. Stop confirmation emails in Azure
+
+Load the operator session from section 2, verifying the Azure subscription first.
+Pause signup without deploying or changing credentials:
+
+```sh
+az functionapp config appsettings set \
+  --resource-group nids-blog --name nidiyanemail-subscriptions \
+  --settings SIGNUP_ENABLED=false --output none
+az functionapp config appsettings list \
+  --resource-group nids-blog --name nidiyanemail-subscriptions \
+  --query "[?name=='SIGNUP_ENABLED'].{Setting:name,Value:value}" --output table
+```
+
+Use the hostname check in section 2. Expect **HTTP 503 with "Letters are on hold."**
+on `/api/subscribe`, not just any 503. Confirmation and unsubscribe remain
+available while paused. A request already in progress may still send.
+This Azure switch does **not** stop GitHub announcements.
+
+If requests continue causing harm or costs, an authorized operator can stop the
+entire Function App:
+
+```sh
+az functionapp stop --resource-group nids-blog --name nidiyanemail-subscriptions
+az functionapp show --resource-group nids-blog --name nidiyanemail-subscriptions \
+  --query state --output tsv
+```
+
+Expect `Stopped`. This takes **confirmation and unsubscribe offline too** and
+does not stop GitHub Actions or a sender using stolen ACS credentials directly.
+It is containment, not an infrastructure spending cap; storage and other
+resources can still incur charges.
+
+### 3. If credentials or accounts may be compromised
+
+Application flags cannot revoke credentials. Remove unauthorized GitHub/Azure
+access and involve an administrator. In the **Azure Communication Services
+resource > Keys**, regenerate any exposed sending key. If the key used is
+unknown, rotate **both** primary and secondary keys, accounting for other clients
+that use them. Removing a GitHub secret or an Azure setting does not invalidate
+a copied connection string. New send requests using a revoked key should fail,
+but provider-accepted messages may still be delivered and cannot be recalled.
+
+Keep both send paths paused while replacing the Azure Function
+`EMAIL_CONNECTION_STRING` and GitHub `ANNOUNCEMENT_EMAIL_CONNECTION_STRING` secret
+with a valid post-rotation connection string. If storage credentials were exposed,
+revoke/rotate those separately, investigate possible subscriber-data access, and
+update the affected Function/Actions settings securely. Storage key rotation can
+also affect Function hosting; coordinate it rather than changing keys blindly.
+Never paste keys, addresses, tokens, or connection strings into incident logs.
+
+### 4. Verify containment and recover deliberately
+
+Record UTC containment times privately. Check that the workflow is disabled,
+no runs are still active, and signup is paused (or the app is stopped).
+Review available ACS send activity and billing for new unexpected submissions;
+delivery can lag behind submission, so later delivery is not itself proof of a
+new send. Preserve subscribers, unsubscribe state, and campaign/delivery rows.
+Reconcile any `sending` claims against provider evidence; never delete the ledger
+or reset send budgets to retry uncertain emails.
+
+After securing access and investigating the cause, start a stopped Function App
+with `SIGNUP_ENABLED=false` and verify its paused response before reopening.
+Test the backend and announcements using only the confirmed test account, and
+confirm unsubscribe works. Re-enable the workflow with the announcement variable
+still false for a dry run. Enable live announcements and signup separately,
+only after review; do not automatically rerun old campaigns. See the
+[announcement recovery guide](README.md#new-post-announcements).
 
 ## 3. Pause, test, and reopen
 
@@ -127,7 +241,7 @@ Turnstile requests. Do not export/share request payloads or emailed URLs.
 | Active duplicate | Submit the same active address with a fresh challenge. | HTTP 200 generic success; no new confirmation email. |
 | Unsubscribe link safety | Open the cancellation link from the original email without pressing the button. | HTTP 200 unsubscribe page; subscriber remains `active`. |
 | Unsubscribe | Press Unsubscribe. | HTTP 200, `You are unsubscribed.`; subscriber becomes `unsubscribed`. Keep the email until this check is complete. |
-| Pause | Pause, then try a fresh signup with a fresh challenge. | Signup POST returns HTTP 503, `Subscriptions are not open yet.`; browser shows generic failure; no new subscriber row/email. |
+| Pause | Pause, then try a fresh signup with a fresh challenge. | Signup POST returns HTTP 503, `Letters are on hold.`; browser shows generic failure; no new subscriber row/email. |
 | Confirm while paused | With a separate pending test signup created before pausing, open its link and confirm. | Confirmation still works while new signup is paused. Unsubscribe also remains available. |
 
 Test all three forms: Home, About, and `/subscribe.html`. Exercise both website

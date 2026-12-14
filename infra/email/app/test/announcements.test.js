@@ -1,15 +1,17 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
-const { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } = require('node:fs');
+const { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { addedPosts, readPost, waitForPublication } = require('../announce');
 const { sendAnnouncement } = require('../src/announcements');
+const { announcementEmail } = require('../src/presentation');
 const { hash, validAnnouncementToken } = require('../src/security');
 
 const post = readPost('public/posts/new.html', `<!doctype html>
 <meta name="description" content="A new &amp; different thought.">
+<meta name="email-tagline" content="A tagline I chose &amp; approved.">
 <link rel="canonical" href="https://nidiyan.com/posts/new.html">
 <h1>new &amp; different</h1>`);
 
@@ -109,12 +111,50 @@ test('git selection includes all additions in a multi-commit push, not edits, de
 
 test('post metadata is decoded and invalid paths, canonical URLs, or header injection are rejected', () => {
   assert.equal(post.title, 'new & different');
-  assert.equal(post.description, 'A new & different thought.');
+  assert.equal(post.tagline, 'A tagline I chose & approved.');
   for (const path of ['public/posts/../about.html', 'public/posts/Bad.html', 'public/about.html']) {
     assert.throws(() => readPost(path, post.html), /InvalidPostPath/);
   }
   assert.throws(() => readPost('public/posts/new.html', post.html.replace('nidiyan.com', 'evil.example')), /InvalidPostMetadata/);
-  assert.throws(() => readPost('public/posts/new.html', post.html.replace('new &amp; different', 'hello&#10;Bcc: injected')), /InvalidPostMetadata/);
+  assert.throws(() => readPost('public/posts/new.html', post.html.replace('<h1>new &amp; different</h1>',
+    '<h1>hello&#10;Bcc: injected</h1>')), /InvalidPostMetadata/);
+});
+
+test('email taglines must be supplied explicitly, not inferred from the page description', () => {
+  for (const html of [
+    post.html.replace(/<meta name="email-tagline"[^>]+>\n/, ''),
+    post.html.replace('A tagline I chose &amp; approved.', '   ')
+  ]) {
+    assert.throws(() => readPost('public/posts/new.html', html), /MissingEmailTagline/);
+  }
+  for (const tagline of ['hello&#10;Bcc: injected', 'x'.repeat(1001)]) {
+    assert.throws(() => readPost('public/posts/new.html',
+      post.html.replace('A tagline I chose &amp; approved.', tagline)), /InvalidPostMetadata/);
+  }
+});
+
+test('email archive CLI generates recipient-free snapshots using the real send template, without Azure', t => {
+  const directory = mkdtempSync(join(tmpdir(), 'blog-email-archive-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  mkdirSync(join(directory, 'public/posts'), { recursive: true });
+  writeFileSync(join(directory, 'public/posts/new.html'), post.html);
+  const script = join(__dirname, '../archive-announcement.js');
+  const options = { cwd: directory, encoding: 'utf8', env: { PATH: process.env.PATH } };
+  const output = execFileSync(process.execPath, [script, 'new'], options);
+  assert.match(output, /Archived email preview/);
+  const content = announcementEmail(post, '{{UNSUBSCRIBE_URL}}');
+  const base = join(directory, 'infra/email/archive/new');
+  assert.equal(readFileSync(`${base}.html`, 'utf8'), `${content.html}\n`);
+  assert.equal(readFileSync(`${base}.txt`, 'utf8'), `Subject: ${content.subject}\n\n${content.plainText}\n`);
+  assert.throws(() => execFileSync(process.execPath, [script, '../new'], {
+    ...options, stdio: ['ignore', 'pipe', 'pipe']
+  }), /InvalidPostSlug/);
+  writeFileSync(join(directory, 'public/posts/missing-tagline.html'),
+    post.html.replace(/<meta name="email-tagline"[^>]+>\n/, ''));
+  assert.throws(() => execFileSync(process.execPath, [script, 'missing-tagline'], {
+    ...options, stdio: ['ignore', 'pipe', 'pipe']
+  }), /MissingEmailTagline/);
+  assert.equal(existsSync(join(directory, 'infra/email/archive/missing-tagline.html')), false);
 });
 
 test('publication gate waits for the exact committed page and fails when deployment never appears', async () => {
@@ -159,6 +199,7 @@ test('only the active cohort receives individual emails, and reruns do not resen
   assert.deepEqual(await sendAnnouncement(f.options), { accepted: 1, skipped: 0 });
   assert.equal(f.messages.length, 1);
   assert.deepEqual(f.messages[0].recipients, { to: [{ address: active.email }] });
+  assert.ok(f.messages[0].content.plainText.includes(post.tagline));
   const link = new URL(f.messages[0].content.plainText.match(/Stop emails: (\S+)/)[1]);
   assert.equal(link.searchParams.get('id'), active.rowKey);
   assert.equal(validAnnouncementToken(active.unsubscribeHash, active.rowKey, link.searchParams.get('token')), true);

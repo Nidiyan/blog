@@ -19,12 +19,13 @@ function decode(value) {
 function readPost(path, html) {
   if (!postPath.test(path)) throw failure('InvalidPostPath');
   const title = decode(html.match(/<h1\b[^>]*>([^<]+)<\/h1>/i)?.[1] || '').trim();
-  const description = decode(html.match(/<meta\s+name="description"\s+content="([^"]*)"\s*\/?>/i)?.[1] || '').trim();
+  const tagline = decode(html.match(/<meta\s+name="email-tagline"\s+content="([^"]*)"\s*\/?>/i)?.[1] || '').trim();
   const url = `https://nidiyan.com/${path.slice('public/'.length)}`;
-  if (!title || title.length > 200 || !description || description.length > 1000
-    || /[\r\n\u0000-\u001f\u007f]/.test(title + description)
+  if (!tagline) throw failure('MissingEmailTagline');
+  if (!title || title.length > 200 || tagline.length > 1000
+    || /[\r\n\u0000-\u001f\u007f]/.test(title + tagline)
     || !html.includes(`<link rel="canonical" href="${url}">`)) throw failure('InvalidPostMetadata');
-  return { title, description, url, html };
+  return { title, tagline, url, html };
 }
 
 function addedPosts(before, after, git = args => execFileSync('git', args, { encoding: 'utf8' })) {
