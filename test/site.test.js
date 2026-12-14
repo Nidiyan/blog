@@ -22,15 +22,11 @@ test('the homepage has the public blog identity and structured SEO metadata', ()
   assert.match(html, /<script type="application\/ld\+json">/);
 });
 
-test('homepage introduction supports a desktop image and naturally wrapping title', () => {
+test('homepage introduction keeps its title without a remote hero image', () => {
   const html = readFileSync(path.join(publicDir, 'index.html'), 'utf8');
   const hero = html.match(/<section class="hero"[^>]*>([\s\S]*?)<\/section>/)[1];
   assert.match(hero, /<h1 id="intro"><span class="hero-name">nids<\/span> <em>writing<\/em>/);
-  assert.match(hero, /href="\/posts.html"/);
-  assert.match(hero, /<figure class="hero-photo">/);
-  assert.match(hero, /src="https:\/\/commons\.wikimedia\.org\/wiki\/Special:FilePath\/Autumn_leaves_in_Bird_Park%2C_Mount_Lebanon\.jpg"/);
-  assert.match(hero, /alt="Autumn leaves in a forest"/);
-  assert.match(hero, /loading="lazy"/);
+  assert.doesNotMatch(html, /<img|hero-photo|commons\.wikimedia\.org/);
   assert.doesNotMatch(hero, /<br/);
 });
 
@@ -155,12 +151,10 @@ test('homepage offers post exploration, signup, and only the latest post', () =>
   assert.match(signup, /Leave your email, and I'll let you know next time I post!/);
   assert.doesNotMatch(signup, /stored privately in Azure|Cloudflare Turnstile helps/);
   const home = readFileSync(path.join(publicDir, 'index.html'), 'utf8');
-  const callout = home.indexOf('<section class="subscription-callout"');
-  const explore = home.indexOf('<a class="button" href="/posts.html">Explore the posts');
-  assert.ok(explore >= 0 && callout > explore);
-  const highlights = home.indexOf('<div class="home-highlights">');
+  const callout = home.indexOf('<section class="home-signup"');
+  const explore = home.indexOf('<a class="text-link home-all-posts" href="/posts.html">All posts');
   const latest = home.indexOf('<article class="post-card home-latest"');
-  assert.ok(highlights > explore && latest > highlights && callout > latest);
+  assert.ok(latest >= 0 && explore > latest && callout > explore);
   const cards = [...home.matchAll(/<article class="post-card[^"]*"[^>]*>([\s\S]*?)<\/article>/g)];
   assert.equal(cards.length, 1);
   const archive = readFileSync(path.join(publicDir, 'posts.html'), 'utf8');
@@ -173,6 +167,9 @@ test('homepage offers post exploration, signup, and only the latest post', () =>
   assert.match(section, /type="submit"/);
   assert.match(section, /id="bot-check"/);
   assert.match(section, /id="subscription-status" role="status"/);
+  assert.match(section, /<div class="signup-row">\s*<input[^>]+>\s*<button[^>]+type="submit"/);
+  assert.match(section, /aria-describedby="subscription-note"/);
+  assert.match(section, /id="subscription-note" class="subscription-note">Just new posts\. You can stop the emails any time\./);
   assert.doesNotMatch(section, /href="\/subscribe.html"/);
   assert.match(home, /src="\/subscribe.js" defer/);
 });

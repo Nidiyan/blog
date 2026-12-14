@@ -6,9 +6,9 @@ external fonts. The optional subscription form uses JavaScript, Cloudflare
 Turnstile, and an Azure Functions backend.
 
 The shared editorial styling uses a warm paper palette, plum accents, responsive
-post cards, and latest-post and subscription cards on the home page. The home
-introduction pairs the original autumn-leaves photo with the title on desktop
-and uses centered typography without the image on mobile. Subtle entrance
+post cards, and a centered, vertically stacked home page. The image-free
+introduction leads to a soft cream latest-post card, an all-posts link, and a
+joined email field and signup button with a short note beneath. Subtle entrance
 animations respect the visitor's reduced-motion preference.
 
 Every page links to `public/favicon.svg`, a tilted, stencil-style smiley in the
