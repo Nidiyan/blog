@@ -14,6 +14,9 @@ The posts-page first pass uses a centered archive heading and a narrower column
 of soft cream cards, without yellow highlighting or decorative numbering.
 Its design preview is `arch-designs/posts/soft-archive.html`; serve the repository
 root to open that preview rather than serving only `public/`.
+An alternative at `arch-designs/posts/horizontal-cards.html` arranges the cards
+side by side on desktop, with two columns on tablets and one on mobile; it is
+a mockup only and does not change the public posts layout.
 
 Every page links to `public/favicon.svg`, a tilted, stencil-style smiley in the
 site's brown and cream palette. Include the same icon link when adding pages.
