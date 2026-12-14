@@ -146,6 +146,22 @@ test('signup runs hidden bot protection only on submit and sends only after veri
   assert.match(status.textContent, /an email will arrive/);
 });
 
+test('archive cards keep post titles, dates, and read links consistent without taglines', () => {
+  const archive = readFileSync(path.join(publicDir, 'posts.html'), 'utf8');
+  const cards = [...archive.matchAll(/<article class="post-card">([\s\S]*?)<\/article>/g)];
+  assert.ok(cards.length > 0);
+  for (const [, card] of cards) {
+    const [, href, title] = card.match(/<h2><a href="([^"]+)">([^<]+)<\/a><\/h2>/);
+    const post = readFileSync(path.join(publicDir, href.slice(1)), 'utf8');
+    assert.ok(post.includes(`<h1>${title}</h1>`), `Post heading differs from archive: ${href}`);
+    assert.ok(post.includes(`<title>${title} — Nidiyan</title>`), `Page title differs from archive: ${href}`);
+    assert.ok(post.includes(`<meta property="og:title" content="${title} — Nidiyan">`));
+    assert.equal(card.match(/<time[^>]*>[^<]+<\/time>/)[0], post.match(/<time[^>]*>[^<]+<\/time>/)[0]);
+    assert.ok(card.includes(`<a class="text-link" href="${href}">Read the post`));
+    assert.doesNotMatch(card, /<p(?! class="eyebrow")/);
+  }
+});
+
 test('homepage offers post exploration, signup, and only the latest post', () => {
   const signup = readFileSync(path.join(publicDir, 'subscribe.html'), 'utf8');
   assert.match(signup, /Leave your email, and I'll let you know next time I post!/);

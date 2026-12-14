@@ -1,0 +1,12 @@
+.horizontal-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.horizontal-cards .post-card { display: flex; flex-direction: column; min-width: 0; }
+.horizontal-cards .post-card h2 { font-size: clamp(1.65rem, 2.4vw, 2rem); }
+.horizontal-cards .text-link { align-self: flex-start; margin-top: auto; }
+
+@media (max-width: 1000px) {
+  .horizontal-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .horizontal-cards { grid-template-columns: minmax(0, 1fr); }
+}
