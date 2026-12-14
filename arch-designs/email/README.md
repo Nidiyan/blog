@@ -60,8 +60,10 @@ Implemented in `.github/workflows/post-announcements.yml`,
 `infra/email/app/announce.js`, and `infra/email/app/src/announcements.js`;
 disabled until configured. See the
 [setup and recovery guide](../../infra/email/README.md#new-post-announcements).
-Live sends are temporarily restricted to the active subscriber matching the
-required `ANNOUNCEMENT_TEST_EMAIL` secret; missing configuration fails closed.
+Live sends target the active subscriber matching `ANNOUNCEMENT_TEST_EMAIL` when
+that secret contains a valid email. Empty or absent selects all eligible active,
+confirmed subscribers; a nonempty invalid value fails closed. The separate
+`POST_ANNOUNCEMENTS_ENABLED` variable still defaults to dry run.
 
 ```text
 Push to main touching public/posts/** -> select added HTML posts (not edits)

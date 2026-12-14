@@ -23,8 +23,9 @@ async function createOnce(client, entity) {
 }
 
 async function sendAnnouncement({ post, table, sender, senderAddress, publicBaseUrl, testEmail }) {
-  const recipient = normalizeEmail(testEmail);
-  if (!recipient) throw failure('InvalidTestRecipient');
+  const hasTestRecipient = testEmail !== undefined && testEmail !== '';
+  const recipient = hasTestRecipient ? normalizeEmail(testEmail) : null;
+  if (hasTestRecipient && !recipient) throw failure('InvalidTestRecipient');
   const base = new URL(publicBaseUrl);
   if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash
     || base.pathname !== '/') throw failure('InvalidPublicBaseUrl');
@@ -36,9 +37,10 @@ async function sendAnnouncement({ post, table, sender, senderAddress, publicBase
   const campaign = await table.getEntity(partitionKey, 'campaign');
   const counts = { accepted: 0, skipped: 0 };
   let blocked = 0;
-  for await (const candidate of table.listEntities({
-    queryOptions: { filter: `PartitionKey eq 'subscriber' and RowKey eq '${hash(recipient)}' and status eq 'active'` }
-  })) {
+  const filter = recipient
+    ? `PartitionKey eq 'subscriber' and RowKey eq '${hash(recipient)}' and status eq 'active'`
+    : "PartitionKey eq 'subscriber' and status eq 'active'";
+  for await (const candidate of table.listEntities({ queryOptions: { filter } })) {
     if (candidate.confirmedAt > campaign.createdAt) continue;
     const previous = await find(table, partitionKey, candidate.rowKey);
     if (previous) {
@@ -59,8 +61,10 @@ async function sendAnnouncement({ post, table, sender, senderAddress, publicBase
       counts.skipped++;
       continue;
     }
+    const email = normalizeEmail(subscriber.email);
     if (typeof subscriber.confirmedAt !== 'number' || !Number.isFinite(subscriber.confirmedAt)
-      || subscriber.email !== recipient) throw failure('InvalidSubscriberState');
+      || !email || subscriber.email !== email || hash(email) !== subscriber.rowKey
+      || (recipient && email !== recipient)) throw failure('InvalidSubscriberState');
     const token = announcementToken(subscriber.unsubscribeHash, subscriber.rowKey);
     const unsubscribe = `${base.origin}/api/unsubscribe?id=${subscriber.rowKey}&token=${token}`;
     // Never automatically resend a claimed delivery: even an SDK timeout may have sent it.
